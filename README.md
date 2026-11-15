@@ -2,9 +2,9 @@
 
 **Back from a trip with 2,000 photos and no idea what's in there? Point Claude at the folder and watch every photo fly into its own folder.** Selfies, food, travel, screenshots, videos and duplicates, sorted on your own laptop in minutes.
 
-![The dashboard after sorting a camera roll](docs/preview.jpg)
+![Photos flying out of the sphere into their folders](docs/preview.gif)
 
-<sub>The preview uses drawn placeholder images, not real photos.</sub>
+<sub>Recorded from the built-in demo, which uses drawn placeholder images, not real photos.</sub>
 
 - **Sorts photos and videos** into folders like Selfies, People & family, Food & drinks, Travel & nature, Screenshots and Travel clips. Use the standard folders or make your own.
 - **Finds duplicates**: identical copies, burst shots and re-saved screenshots go to a `_Review` folder, with a list of which copy was kept.
@@ -37,26 +37,26 @@ That's it. About 30 seconds to a few minutes for 1,000 photos, depending on your
 - **Google Photos:** go to [takeout.google.com](https://takeout.google.com), select only Google Photos, download, and unzip everything into one folder.
 </details>
 
+## Just want to see it first?
+
+After installing, ask Claude: **"open the photo sorter demo"**. It plays the whole sorting animation on a fake camera roll, no photos of yours needed.
+
 ## Opening it again
 
 - Double-click **Open Photo Sorter** in the `claude-photo-sorter` folder (in your home folder), or
-- type `/sort-photos` in Claude Code inside that folder, or just tell Claude "open my photo sorter".
+- just tell Claude **"open my photo sorter"**.
 
-The dashboard lives at **http://127.0.0.1:8765** while it's running.
+It opens in your browser and keeps running in the background until you restart your computer.
 
 ## What you can do in the dashboard
 
-| | |
-|---|---|
-| **Start sorting** | Scans, finds duplicates, lets Claude look at every photo, and builds the folders, with live progress. |
-| **Sort with Claude** | After sorting, replays the whole animation. Perfect for a screen recording. Add `?d=30` to the address for a slow-motion take. |
-| **Click a folder** | Browse everything in it. Click a photo to see it full size, flip with the arrow keys, and **Move to** another folder if it's wrong. |
-| **Edit folders** | Rename folders, add your own (Beaches, Kids, Temples...), and describe what goes in each. |
-| **Advanced** | Try 200 photos first, or choose a different labeller. |
-| **New sort** | Sort another folder. |
-| ☾ | Dark mode. |
-
-Want a look without your own photos? Open http://127.0.0.1:8765/?demo
+- **Start sorting**: scans, finds duplicates, lets Claude look at every photo, and builds the folders, with live progress.
+- **Click a folder**: browse everything in it, open any photo full size, and **Move to** another folder if Claude got one wrong.
+- **Edit folders**: rename folders, add your own (Beaches, Kids, Temples...), and describe what goes in each.
+- **Sort with Claude** (after sorting): replays the whole animation. Perfect for a screen recording.
+- **Advanced**: try 200 photos first before doing everything.
+- **New sort**: sort another folder.
+- **☾**: dark mode.
 
 ## How it works
 
@@ -77,8 +77,9 @@ It checks your Claude sign-in before starting, and if your plan's usage limit is
 
 ```bash
 ./setup.sh                 # once: checks Python, installs 3 small packages into .venv/
-./start.sh                 # opens http://127.0.0.1:8765
+./start.sh                 # opens the dashboard in your browser
 ./start.sh --background    # same, but keeps running after the terminal closes
+./start.sh --demo          # the demo camera roll
 ```
 
 Every step is also a script in `scripts/` (`scan.py`, `dupes.py`, `label_claude.py`, `apply.py`). Agents read `CLAUDE.md` for the full playbook. Needs Python 3.9+, and ffmpeg for video previews (`brew install ffmpeg`, optional).

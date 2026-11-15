@@ -27,6 +27,7 @@ They pasted something like "install and run https://github.com/sukralia/claude-p
    - The photo sorter is open in their browser.
    - Click **Choose folder**, pick the folder with their photos, then press **Start sorting**. Sorted copies go next to the photos in "<folder> (sorted)".
    - To open it again later, double-click **Open Photo Sorter** in the `claude-photo-sorter` folder in their home folder, or ask you to "open my photo sorter".
+   If they only want to **see the demo**, run `./start.sh --background --demo` instead (it opens the demo camera roll and plays the sorting animation when they press **Sort with Claude**).
 5. Stay available. Answer questions from what you see in `dashboard/data/` and `http://127.0.0.1:8765/api/state`.
 
 If they don't have their photos on the computer yet:
