@@ -446,3 +446,13 @@ img.missing { opacity: 0 !important; }
 #bg { display: none; }
 #halo { animation: none !important; will-change: auto; }
 #floor { will-change: auto; }
+
+/* stats strip: room under the small labels so they are never clipped */
+.mx-kpi { padding: 14px 18px 16px; }
+.mx-kpi small { line-height: 1.4; padding-bottom: 1px; }
+
+/* finish: the big number bounces in */
+.is-done .big { animation: cheer .9s cubic-bezier(.2, 1.4, .4, 1) .15s backwards; }
+@keyframes cheer { from { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } }
+.is-done .check { box-shadow: 0 0 0 0 rgb(47 138 91 / .45), 0 10px 24px -8px rgb(47 138 91 / .6); animation: in .6s .1s var(--ease) forwards, beacon 1.6s .6s ease-out 2; }
+@keyframes beacon { to { box-shadow: 0 0 0 26px rgb(47 138 91 / 0), 0 10px 24px -8px rgb(47 138 91 / .6); } }

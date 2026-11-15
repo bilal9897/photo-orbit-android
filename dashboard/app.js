@@ -392,22 +392,65 @@ function countUp(e, to, ms) {
   const s = performance.now();
   (function f(n) { const p = Math.min(1, (n - s) / ms); e.textContent = fmt(to * ease(p)); if (p < 1) requestAnimationFrame(f); })(s);
 }
+/* The finish: confetti cannons from both bottom corners, a burst from the centre,
+   then fireworks popping across the top, in waves for about four seconds. One canvas. */
 function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cv = $("confetti"), ctx = cv.getContext("2d"), dpr = devicePixelRatio || 1;
-  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const css = getComputedStyle(document.documentElement);
-  const cols = ["--brand-solid", "--green", "--accent", "--faint", "--ink"].map(v => css.getPropertyValue(v).trim());
-  const { cx, cy } = geom(), s = performance.now();
-  const ps = Array.from({ length: 200 }, () => ({ x: cx, y: cy - 40, vx: (Math.random() - .5) * 14, vy: -Math.random() * 13 - 3,
-    w: 5 + Math.random() * 5, h: 3 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)] }));
-  (function f(n) {
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    const a = Math.max(0, 1 - (n - s) / 3200);
-    ps.forEach(p => { p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); });
-    if (a > 0) requestAnimationFrame(f);
-  })(s);
+  const cv = $("confetti"), ctx = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+  const W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const COLS = document.documentElement.dataset.theme === "dark"
+    ? ["#ff6b3d", "#ffb02e", "#ffd84a", "#ff4f8b", "#a66bff", "#4f8ef7", "#2fc48d", "#ffffff"]
+    : ["#ff5a1f", "#f59e0b", "#e8b100", "#f0357a", "#8b4dff", "#2f74f0", "#14a86b", "#ff7a59"];
+  const pick = () => COLS[Math.floor(Math.random() * COLS.length)];
+  const ps = [], { cx, cy } = geom(), start = performance.now();
+  const dark = document.documentElement.dataset.theme === "dark";  // glowing blend only reads on a dark page
+  const paper = (x, y, ang, speed, n) => { for (let i = 0; i < n; i++) {
+    const a = ang + (Math.random() - .5) * 0.9, v = speed * (0.55 + Math.random() * 0.6);
+    ps.push({ k: 0, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 7, h: 4 + Math.random() * 5,
+      r: Math.random() * 6, vr: (Math.random() - .5) * .35, wob: Math.random() * 6, c: pick(), life: 1, decay: 0.0024 + Math.random() * .002 });
+  } };
+  const pop = (x, y, n, speed) => { const c1 = pick(), c2 = pick(); for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * .2, v = speed * (0.6 + Math.random() * 0.5);
+    ps.push({ k: 1, x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: Math.random() < .5 ? c1 : c2, life: 1, decay: 0.012 + Math.random() * .01 });
+  } };
+  const rocket = (x, ty) => ps.push({ k: 2, x, y: H + 10, px: x, py: H + 10, vx: (Math.random() - .5) * 1.5, vy: -(Math.sqrt(2 * 0.18 * (H + 10 - ty))), ty, c: "#fff3c4", life: 1, decay: 0 });
+  const plan = [
+    [0, () => { paper(0, H, -Math.PI / 3.2, 24, 150); paper(W, H, -Math.PI + Math.PI / 3.2, 24, 150); paper(cx, cy, -Math.PI / 2, 15, 90); }],
+    [250, () => [0.2, 0.5, 0.8].forEach(f => rocket(W * f + (Math.random() - .5) * 80, H * (0.15 + Math.random() * 0.15)))],
+    [900, () => { paper(0, H * .9, -Math.PI / 3, 20, 90); paper(W, H * .9, -Math.PI + Math.PI / 3, 20, 90); }],
+    [1100, () => [0.33, 0.66].forEach(f => rocket(W * f + (Math.random() - .5) * 120, H * (0.12 + Math.random() * 0.2)))],
+    [1800, () => [0.15, 0.45, 0.75, 0.9].forEach(f => rocket(W * f, H * (0.1 + Math.random() * 0.25)))],
+    [2300, () => { for (let i = 0; i < 12; i++) paper(Math.random() * W, -20 - Math.random() * 60, Math.PI / 2, 3, 12); }],  // a soft rain to finish
+  ];
+  let step = 0;
+  (function f(now) {
+    const t = now - start;
+    while (step < plan.length && plan[step][0] <= t) plan[step++][1]();
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "source-over";
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const p = ps[i];
+      if (p.k === 0) {  // paper confetti: tumbles and flutters down
+        p.vy += .38; p.vx *= .985; p.vy = Math.min(p.vy, 5.5); p.wob += .12;
+        p.x += p.vx + Math.sin(p.wob) * .8; p.y += p.vy; p.r += p.vr; p.life -= p.decay;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.scale(1, Math.cos(p.wob));
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6)); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+      } else {  // firework sparks and rockets: glowing streaks
+        p.px = p.x; p.py = p.y;
+        if (p.k === 2) { p.vy += .18; if (p.vy >= -1.5 || p.y <= p.ty) { pop(p.x, p.y, 70, 7.5); p.life = 0; } }
+        else { p.vy += .07; p.vx *= .975; p.vy *= .975; p.life -= p.decay; }
+        p.x += p.vx; p.y += p.vy;
+        if (dark) ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.max(0, p.life); ctx.strokeStyle = p.k === 2 && !dark ? "#ff8a3d" : p.c; ctx.lineWidth = p.k === 2 ? 3.5 : 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+        ctx.globalCompositeOperation = "source-over";
+      }
+      if (p.life <= 0 || p.y > H + 40 || p.x < -60 || p.x > W + 60) ps.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+    if (ps.length || step < plan.length) requestAnimationFrame(f); else ctx.clearRect(0, 0, W, H);
+  })(start);
 }
 
 /* ---------- time estimate ----------
