@@ -159,6 +159,9 @@ function setHeader() {
   $("btnNew").hidden = mode !== "done";
   $("k-checked-s").textContent = items.length && mode !== "setup" ? size(items.reduce((s, r) => s + r.bytes, 0)) + " in total" : "photos & videos";
   document.body.dataset.mode = mode;
+  const go = $("go"), busy = mode === "running" && S.job && S.job.running;
+  go.disabled = !!busy;
+  go.querySelector("span").textContent = busy ? "Sorting…" : "Sort with Claude";
 }
 
 /* ---------- folder cards ---------- */
@@ -188,7 +191,7 @@ let rot = 0;
 function buildSphere(srcs) {  // srcs: [{img element factory}] , at most 320 tiles
   $("sphere").replaceChildren();
   tiles = [];
-  const T = Math.min(srcs.length, 320), golden = Math.PI * (3 - Math.sqrt(5));
+  const T = Math.min(srcs.length, 260), golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < T; i++) {
     const y = 1 - (i / Math.max(1, T - 1)) * 2, r = Math.sqrt(1 - y * y), th = golden * i;
     const img = srcs[i]();
@@ -202,10 +205,17 @@ function sphereFromItems() {
   buildSphere(order.map(i => () => miniImg(items[i])));
   order.forEach((idx, k) => { if (tiles.length) { tiles[k % tiles.length].left++; items[idx].tile = tiles[k % tiles.length]; } });
 }
+let frameGeom = null, slotRects = null;
+function newFrame() { frameGeom = null; slotRects = null; }
+function rectOf(slot) {
+  if (!slotRects) { slotRects = new Map(); document.querySelectorAll(".slot").forEach(s => slotRects.set(s, s.getBoundingClientRect())); }
+  return slot ? slotRects.get(slot) || slot.getBoundingClientRect() : null;
+}
 function geom() {
+  if (frameGeom) return frameGeom;
   const r = $("stage").getBoundingClientRect();
   const lift = mode === "running" ? 0.42 : 0.5;
-  return { cx: r.left + r.width / 2, cy: r.top + r.height * lift, R: Math.min(r.width * 0.46, r.height * (mode === "running" ? 0.36 : 0.4)) };
+  return frameGeom = { cx: r.left + r.width / 2, cy: r.top + r.height * lift, R: Math.min(r.width * 0.46, r.height * (mode === "running" ? 0.36 : 0.4)) };
 }
 let haloKey = "";
 function placeHalo(cx, cy, R) {
@@ -222,7 +232,7 @@ function tagFor(c, x, y) {
   const now = performance.now();
   if (now - lastTag < 260 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   lastTag = now;
-  const tag = el("div", { class: "tag", style: `--h:${c.el ? getComputedStyle(c.el).getPropertyValue("--h") : 28}` }, icon(catIcon(c)), c.label);
+  const tag = el("div", { class: "tag", style: `--h:${c.el ? c.el.style.getPropertyValue("--h") : 28}` }, icon(catIcon(c)), c.label);
   $("tags").append(tag);
   const dx = (Math.random() - .5) * 140, dy = -50 - Math.random() * 50;
   const a = tag.animate([
@@ -243,7 +253,7 @@ function thinking(c) {
   const lines = c.key === "_dupes" ? ["Spotting a duplicate", "Catching a burst shot", "Found a copy"] :
     [`Sorting ${c.label.toLowerCase()}`, `Finding ${c.label.toLowerCase()}`, `This one's ${c.label.toLowerCase()}`];
   t.replaceChildren(el("span", { class: "spark" }, icon("sparkles")), ` ${lines[Math.floor(Math.random() * lines.length)]}…`);
-  t.classList.remove("swap"); void t.offsetWidth; t.classList.add("swap");
+  t.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.22,.61,.2,1)" });
 }
 
 function drawSphere(dt) {
@@ -260,32 +270,37 @@ function drawSphere(dt) {
     const depth = (z + 1) / 2;
     t.s = 0.45 + depth * 0.75; t.sx = cx + x * R; t.sy = cy + y * R;
     t.el.style.transform = `translate3d(${(t.sx - TILE / 2).toFixed(1)}px,${(t.sy - TILE / 2).toFixed(1)}px,0) scale(${t.s.toFixed(3)})`;
-    t.el.style.opacity = (0.2 + depth * 0.8).toFixed(2);
-    t.el.style.zIndex = Math.round(depth * 100);
+    const o = (0.25 + depth * 0.75).toFixed(2), zi = Math.round(depth * 24);
+    if (t.o !== o) { t.o = o; t.el.style.opacity = o; }
+    if (t.zi !== zi) { t.zi = zi; t.el.style.zIndex = zi; }
   }
 }
 
 /* ---------- flying into folders ---------- */
+const MAX_FLYING = 80;
+let inFlight = 0;
 function release(it) {
   if (flown.has(it.id)) return;
   flown.add(it.id);
   released++;
   const c = targetOf(it);
-  const to = c.slots[c.queued++ % c.slots.length].getBoundingClientRect();
+  const to = rectOf(c.slots[c.queued++ % c.slots.length]);
   const t = it.tile || { sx: geom().cx, sy: geom().cy, s: 1, left: 1, el: null };
+  if (t.el && --t.left <= 0) { t.alive = false; t.el.style.opacity = 0; }
+  if (inFlight >= MAX_FLYING) { land(it, c, true); return; }  // keep it smooth: past this many in the air, land directly
   const s = TILE * (t.s || 1), img = miniImg(it);
   img.style.width = img.style.height = s + "px";
   if (!(img.complete && img.naturalWidth)) { img.style.opacity = 0; img.addEventListener("load", () => img.style.opacity = "", { once: true }); }
   $("fly").append(img);
-  if (t.el && --t.left <= 0) { t.alive = false; t.el.style.opacity = 0; }
   tagFor(c, t.sx, t.sy);
   const mx = (t.sx + to.left) / 2 + (Math.random() - .5) * 160, my = (t.sy + to.top) / 2 - 80 - Math.random() * 100;
   const a = img.animate([
     { transform: `translate3d(${t.sx - s / 2}px,${t.sy - s / 2}px,0) scale(1)` },
     { transform: `translate3d(${mx - s / 2}px,${my - s / 2}px,0) scale(1.7) rotate(${(Math.random() - .5) * 40}deg)`, offset: .45 },
     { transform: `translate3d(${to.left}px,${to.top}px,0) scale(${to.width / s})` },
-  ], { duration: 650 + Math.random() * 400, easing: "cubic-bezier(.55,0,.25,1)" });
-  a.onfinish = () => { img.remove(); land(it, c, true); };
+  ], { duration: 560 + Math.random() * 320, easing: "cubic-bezier(.55,0,.25,1)" });
+  inFlight++;
+  a.onfinish = () => { inFlight--; img.remove(); land(it, c, true); };
 }
 const feed = [];
 function pushFeed(it, c) {
@@ -300,9 +315,9 @@ function land(it, c, live) {
   c.landed.push(it);
   if (live && performance.now() - feedAt > 180) { feedAt = performance.now(); pushFeed(it, c); }
   if (live) {
-    const recent = c.landed.slice(-c.slots.length).reverse();
-    c.slots.forEach((s, i) => { const w = recent[i]; if (w && s.dataset.id !== String(w.id)) { s.dataset.id = w.id; s.replaceChildren(miniImg(w)); } });
-    c.badge.classList.remove("pop"); void c.badge.offsetWidth; c.badge.classList.add("pop");
+    const slot = c.slots[(c.landed.length - 1) % c.slots.length];
+    slot.dataset.id = it.id; slot.replaceChildren(miniImg(it));
+    c.badge.animate([{ transform: "scale(1)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" }], { duration: 220, easing: "ease-out" });
     c.el.classList.add("hit"); clearTimeout(c.hitT); c.hitT = setTimeout(() => c.el.classList.remove("hit"), 260);
   }
   c.badge.textContent = fmt(c.landed.length); c.badge.classList.add("on");
@@ -340,21 +355,26 @@ function replay() {
 
 /* ---------- KPIs and the frame loop ---------- */
 const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const shown = {};
+function put(id, v) { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } }
 function updateStats() {
   const scanning = mode === "running" && S.job && S.job.phase === "scan";
-  $("k-checked").textContent = fmt(scanning ? S.job.done : Math.max(released, mode === "running" ? S.files || 0 : 0));
-  $("k-photos").textContent = fmt(stats.photos);
-  $("k-videos").textContent = fmt(stats.videos);
-  $("k-folders").textContent = cats.filter(c => c.landed && c.landed.length).length;
-  $("k-dupes").textContent = fmt(stats.dupes);
-  $("k-saved").textContent = size(stats.saved);
-  $("pcount").textContent = fmt(stats.photos);
-  $("vcount").textContent = fmt(stats.videos);
-  $("bar").style.width = (mode === "running" ? overallProgress() * 100 : items.length ? landed / items.length * 100 : 0) + "%";
+  put("k-checked", fmt(scanning ? S.job.done : Math.max(released, mode === "running" ? S.files || 0 : 0)));
+  put("k-photos", fmt(stats.photos));
+  put("k-videos", fmt(stats.videos));
+  put("k-folders", String(cats.filter(c => c.landed && c.landed.length).length));
+  put("k-dupes", fmt(stats.dupes));
+  put("k-saved", size(stats.saved));
+  put("pcount", fmt(stats.photos));
+  put("vcount", fmt(stats.videos));
+  const w = (mode === "running" ? overallProgress() * 100 : items.length ? landed / items.length * 100 : 0).toFixed(1);
+  if (shown.bar !== w) { shown.bar = w; $("bar").style.transform = `scaleX(${w / 100})`; }
 }
 let last = performance.now();
 function tick(now) {
   const dt = now - last; last = now;
+  newFrame();
+  if (run !== "idle" || queue.length) rectOf(null);  // read every slot position before anything is written this frame
   drawSphere(dt);
   if (run === "replay") {
     const want = Math.min(items.length, Math.floor(items.length * ease(Math.min(1, (now - t0) / REPLAY_MS))));
@@ -430,8 +450,32 @@ function remaining() {
 }
 
 /* ---------- the center panel: setup, running, done ---------- */
+const STEP = { check: "Sign-in", scan: "Scan", dupes: "Duplicates", label: "Claude sorts", apply: "Folders" };
+function runSub(j) {
+  const n = (a, b) => `${fmt(a)} of ${fmt(b)}`;
+  if (j.phase === "check") return "Making sure Claude is signed in";
+  if (j.phase === "scan") return j.total ? `${n(j.done, j.total)} files looked at` : "Finding your photos and videos";
+  if (j.phase === "dupes") return "Comparing every photo to spot copies and burst shots";
+  if (j.phase === "label") return `${fmt(landed)} photos placed${j.total ? ` · batch ${n(j.done, j.total)}` : ""}`;
+  if (j.phase === "apply") return j.total ? `Copying ${n(j.done, j.total)} into your new folders` : "Copying into your new folders";
+  return "Getting ready";
+}
+function updateRunCard() {  // returns false when the card has to be rebuilt
+  const j = S.job || {}, card = document.querySelector(".run.live");
+  if (!card || !j.running || card.dataset.phases !== (j.phases || []).join()) return false;
+  card.querySelector(".run-t").textContent = NAMES[j.phase] || "Getting ready";
+  card.querySelector(".run-s").textContent = runSub(j);
+  card.querySelector(".pbar i").style.transform = `scaleX(${j.total ? j.done / j.total : 0.02})`;
+  const cur = j.phases.indexOf(j.phase);
+  card.querySelectorAll(".phases li").forEach((li, i) => {
+    const st = i < cur ? "ok" : i === cur ? "now" : "";
+    if (li.className !== st) { li.className = st; li.firstChild.replaceWith(st === "ok" ? icon("check") : el("i", {})); }
+  });
+  return true;
+}
 function renderPanel() {
   const panel = $("panel");
+  if (mode === "running" && updateRunCard()) return;
   panel.className = "panel is-" + mode;
   if (mode === "setup") return panel.replaceChildren(setupCard());
   if (mode === "running") return panel.replaceChildren(runCard());
@@ -681,14 +725,15 @@ function runCard() {
   const steps = (j.phases || []).map(p => {
     const idx = j.phases.indexOf(p), cur = j.phases.indexOf(j.phase);
     const state = j.phase === "done" || idx < cur ? "ok" : p === j.phase ? (failed ? "bad" : "now") : "";
-    return el("li", { class: state }, state === "ok" ? icon("check") : el("i", {}), { scan: "Scan", dupes: "Duplicates", label: "Label", apply: "Folders" }[p]);
+    return el("li", { class: state }, state === "ok" ? icon("check") : el("i", {}), STEP[p] || p);
   });
   const pct = j.total ? Math.round(j.done / j.total * 100) : 0;
   const lastLine = (j.log || []).filter(l => l && !l.startsWith("$")).slice(-1)[0] || "";
-  return el("div", { class: "run" + (failed ? " failed" : "") },
-    el("div", { class: "run-h" }, el("b", {}, failed ? "Sorting stopped" : NAMES[j.phase] || "Getting ready"),
+  return el("div", { class: "run" + (failed ? " failed" : j.running ? " live" : ""), "data-phases": (j.phases || []).join() },
+    el("div", { class: "run-h" }, el("b", { class: "run-t" }, failed ? "Sorting stopped" : NAMES[j.phase] || "Getting ready"),
       el("span", { class: "num", id: "timer" }, "")),
-    el("div", { class: "pbar" }, el("i", { style: `width:${failed ? 100 : pct}%` })),
+    failed ? null : el("p", { class: "run-s" }, runSub(j)),
+    el("div", { class: "pbar" }, el("i", { style: `transform:scaleX(${failed ? 1 : Math.max(0.02, pct / 100)})` })),
     el("ol", { class: "phases" }, steps),
     failed ? el("p", { class: "why" }, lastLine.replace(/^\s+/, "")) : null,
     failed ? el("details", { class: "more-log" }, el("summary", {}, "Show details"), el("pre", { class: "log" }, (j.log || []).slice(-12).join("\n"))) : null,

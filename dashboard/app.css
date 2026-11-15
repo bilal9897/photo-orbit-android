@@ -401,3 +401,48 @@ img.missing { opacity: 0 !important; }
 
 .mx-logo small a { color: inherit; text-decoration: none; }
 .mx-logo small a:hover { color: var(--accent); }
+
+/* ================= Performance pass =================
+   Everything that moves animates only transform/opacity; no blur or shadow is
+   recomputed while photos fly. */
+.topbar, .mx-kpis, .tag, .fi { backdrop-filter: none; }
+.mx-kpis { background: color-mix(in srgb, var(--surface) 92%, transparent); }
+.setup, .run { backdrop-filter: none; background: color-mix(in srgb, var(--surface) 95%, transparent); }
+.tag { background: hsl(var(--h) 95% 97%); }
+[data-theme="dark"] .tag { background: hsl(var(--h) 30% 14%); }
+.fi { background: var(--surface); }
+
+/* background glows: soft gradients instead of blurred shapes */
+#bg i { filter: none; opacity: .9; background: radial-gradient(closest-side, var(--c), transparent) !important; will-change: transform; }
+#bg i:nth-child(1) { --c: #ffd9cc; } #bg i:nth-child(2) { --c: #ece4ff; } #bg i:nth-child(3) { --c: #fff0d6; }
+[data-theme="dark"] #bg i { opacity: .35; }
+[data-theme="dark"] #bg i:nth-child(1) { --c: #3a211c; } [data-theme="dark"] #bg i:nth-child(2) { --c: #241f3a; } [data-theme="dark"] #bg i:nth-child(3) { --c: #2e2416; }
+
+/* sphere tiles: a clean white frame, no per-tile shadow */
+#sphere img { box-shadow: none; will-change: transform, opacity; contain: strict; }
+#fly img { box-shadow: 0 6px 14px -6px rgb(30 15 5 / .35); }
+#halo { will-change: transform, opacity; }
+
+/* progress bars glide (scale, not width) */
+.progress i { width: 100%; transform-origin: left; transform: scaleX(0); transition: transform .5s var(--ease), background var(--dur-3); }
+.pbar i { width: 100% !important; transform-origin: left; transition: transform .8s var(--ease); }
+.run-s { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.run.live .run-h b { font-size: 15px; }
+
+/* folder glow when a photo lands: an outline that fades (opacity only) */
+.card { isolation: isolate; }
+.card::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 4px hsl(var(--h) 85% 88%), 0 12px 28px -14px hsl(var(--h) 70% 45% / .55); border: 1.5px solid hsl(var(--h) 75% 62%); }
+[data-theme="dark"] .card::after { box-shadow: 0 0 0 4px hsl(var(--h) 40% 22%); border-color: hsl(var(--h) 60% 50%); }
+.card.hit { animation: none; box-shadow: var(--shadow); border-color: var(--border); }
+.card.hit::after { animation: ring .55s var(--ease); }
+@keyframes ring { 30% { opacity: 1; } to { opacity: 0; } }
+.mx-btn:disabled { opacity: .75; cursor: default; }
+.mx-btn.solid:disabled { filter: saturate(.85); }
+
+#fly img { box-shadow: none; will-change: transform; }
+/* the drifting full-screen glows and a pulsing halo cost more GPU memory than everything else together:
+   keep the warm background still (body already paints it) and the halo steady */
+#bg { display: none; }
+#halo { animation: none !important; will-change: auto; }
+#floor { will-change: auto; }
