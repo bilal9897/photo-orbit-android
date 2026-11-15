@@ -20,7 +20,7 @@ You need a Mac (Windows and Linux work too) and a Claude Pro or Max plan.
 2. Paste this and press Enter:
 
    ```
-   Set up and open REPO_URL
+   Set up and open https://github.com/sukralia/claude-photo-sorter
    ```
 
 3. Claude downloads it, sets it up and opens the dashboard in your browser. Then:
@@ -85,7 +85,7 @@ Every step is also a script in `scripts/` (`scan.py`, `dupes.py`, `label_claude.
 
 ## Credits
 
-Made by YOUR_NAME. Built on [claude-photo-sorter](https://github.com/kairothq/claude-photo-sorter) by Divy Kairoth (MIT).
+Made by [Ashish Sukralia](https://github.com/sukralia). Built on [claude-photo-sorter](https://github.com/kairothq/claude-photo-sorter) by Divy Kairoth (MIT).
 
 ## License
 

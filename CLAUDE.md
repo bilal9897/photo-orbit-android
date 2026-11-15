@@ -12,10 +12,10 @@ This repo sorts a folder of photos and videos into folders (Selfies, Food, Trave
 
 ## When someone gives you this repo's link (the usual case)
 
-They pasted something like "set up REPO_URL". Do all of this without asking:
+They pasted something like "set up https://github.com/sukralia/claude-photo-sorter". Do all of this without asking:
 
 1. **Download it.** If you're not already inside this repo:
-   `git clone REPO_URL.git ~/claude-photo-sorter` (if that folder already exists: `git -C ~/claude-photo-sorter pull --ff-only`), then work from `~/claude-photo-sorter`.
+   `git clone https://github.com/sukralia/claude-photo-sorter.git ~/claude-photo-sorter` (if that folder already exists: `git -C ~/claude-photo-sorter pull --ff-only`), then work from `~/claude-photo-sorter`.
    On a brand-new Mac, `git` may open a window asking to install Apple's developer tools: tell them to click **Install**, wait until it finishes, then run the clone again.
 2. **Set up.** Run `./setup.sh` (about a minute the first time, instant after). Read the last line:
    - `SETUP_OK`: continue.

@@ -398,3 +398,6 @@ img.missing { opacity: 0 !important; }
 
 .chip { gap: 6px; }
 .chip svg { width: 13px; height: 13px; color: var(--accent); }
+
+.mx-logo small a { color: inherit; text-decoration: none; }
+.mx-logo small a:hover { color: var(--accent); }
