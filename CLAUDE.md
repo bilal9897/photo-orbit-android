@@ -12,7 +12,7 @@ This repo sorts a folder of photos and videos into folders (Selfies, Food, Trave
 
 ## When someone gives you this repo's link (the usual case)
 
-They pasted something like "set up https://github.com/sukralia/claude-photo-sorter". Do all of this without asking:
+They pasted something like "install and run https://github.com/sukralia/claude-photo-sorter" (or "set up", "open", "sort my photos with ..."). Do all of this without asking:
 
 1. **Download it.** If you're not already inside this repo:
    `git clone https://github.com/sukralia/claude-photo-sorter.git ~/claude-photo-sorter` (if that folder already exists: `git -C ~/claude-photo-sorter pull --ff-only`), then work from `~/claude-photo-sorter`.

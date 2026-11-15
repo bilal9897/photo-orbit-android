@@ -20,7 +20,7 @@ You need a Mac (Windows and Linux work too) and a Claude Pro or Max plan.
 2. Paste this and press Enter:
 
    ```
-   Set up and open https://github.com/sukralia/claude-photo-sorter
+   Install and run https://github.com/sukralia/claude-photo-sorter
    ```
 
 3. Claude downloads it, sets it up and opens the dashboard in your browser. Then:
