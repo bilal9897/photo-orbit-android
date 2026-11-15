@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="topbar">
-  <span class="mx-logo"><i data-icon="images"></i>photo sorter</span>
+  <span class="mx-logo"><i data-icon="sparkles"></i>Photo Sorter <small>with Claude</small></span>
   <span class="mx-pill" id="pill"><span class="dot"></span><span id="pilltext">Loading</span></span>
   <span class="spacer"></span>
   <button class="mx-icon" id="theme" aria-label="Switch to dark mode"></button>
@@ -21,7 +21,7 @@
 
 <main class="app" id="app">
   <div class="mx-title">
-    <h1>Sorting my camera roll</h1>
+    <h1 id="title">Sorting my <em class="hl" id="titleName">camera roll</em><span id="titleWord" hidden> folder</span></h1>
     <span class="mx-count" id="total" hidden>0</span>
     <span class="mx-sub" id="source"></span>
     <span class="spacer"></span>
@@ -30,12 +30,12 @@
   </div>
 
   <section class="mx-kpis" style="--n:6">
-    <div class="mx-kpi"><h3>Files checked</h3><b id="k-checked">0</b><small id="k-checked-s">photos &amp; videos</small></div>
-    <div class="mx-kpi"><h3>Photos sorted</h3><b id="k-photos">0</b><small>&nbsp;</small></div>
-    <div class="mx-kpi"><h3>Videos sorted</h3><b id="k-videos">0</b><small>&nbsp;</small></div>
-    <div class="mx-kpi"><h3>Folders made</h3><b><span id="k-folders">0</span><span class="of">/<span id="k-ftotal">0</span></span></b><small>&nbsp;</small></div>
-    <div class="mx-kpi"><h3>Duplicates</h3><b id="k-dupes">0</b><small>moved to review</small></div>
-    <div class="mx-kpi"><h3>Space saved</h3><b id="k-saved">0 MB</b><small>if you delete them</small></div>
+    <div class="mx-kpi"><h3><i class="kdot ink"></i>Files checked</h3><b id="k-checked">0</b><small id="k-checked-s">photos &amp; videos</small></div>
+    <div class="mx-kpi"><h3><i class="kdot blue"></i>Photos sorted</h3><b id="k-photos">0</b><small>&nbsp;</small></div>
+    <div class="mx-kpi"><h3><i class="kdot violet"></i>Videos sorted</h3><b id="k-videos">0</b><small>&nbsp;</small></div>
+    <div class="mx-kpi"><h3><i class="kdot green"></i>Folders made</h3><b><span id="k-folders">0</span><span class="of">/<span id="k-ftotal">0</span></span></b><small>&nbsp;</small></div>
+    <div class="mx-kpi"><h3><i class="kdot brand"></i>Duplicates</h3><b id="k-dupes">0</b><small>moved to review</small></div>
+    <div class="mx-kpi"><h3><i class="kdot amber"></i>Space saved</h3><b id="k-saved">0 MB</b><small>if you delete them</small></div>
     <div class="progress"><i id="bar"></i></div>
   </section>
 
@@ -48,13 +48,20 @@
         <div class="mx-sub">into <b id="bigF">0 folders</b> with one prompt</div>
         <div class="chips"><span class="chip" id="chipD"></span><span class="chip" id="chipS"></span></div>
       </div>
+      <p class="caption" id="caption"></p>
+      <p class="thinking" id="thinking" aria-live="polite"></p>
+      <div class="feed" id="feed" aria-hidden="true"></div>
       <div class="panel" id="panel"></div>
     </div>
     <div class="col right"><div class="col-h"><span>Videos</span><em id="vcount">0</em></div><div class="cards" id="videos"></div></div>
   </section>
 </main>
 
+<div id="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="halo"></div>
+<div id="floor"></div>
 <div id="sphere"></div>
+<div id="tags"></div>
 <div id="fly"></div>
 <canvas id="confetti"></canvas>
 <div id="overlay"></div>

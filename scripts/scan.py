@@ -20,7 +20,7 @@ except ImportError:
     pass
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import DATA, IMG, THUMBS, VID, save
+from common import BLOCKED_HELP, DATA, IMG, THUMBS, VID, clear_library, list_media, save
 
 ap = argparse.ArgumentParser()
 ap.add_argument("source")
@@ -32,6 +32,7 @@ if not os.path.isdir(src):
 
 HAS_FFMPEG = shutil.which("ffmpeg") and shutil.which("ffprobe")
 MINI = os.path.join(DATA, "mini")  # 72px copies for the animation, so hundreds can move smoothly
+clear_library()  # old inventory, labels, contact sheets and duplicates belong to the previous folder
 for d in (THUMBS, MINI):
     if os.path.isdir(d):
         shutil.rmtree(d)
@@ -70,9 +71,16 @@ def square(im, size=256):
 def video_info(path, thumb):
     if not HAS_FFMPEG:
         return 0, 0, 0.0
+    try:
+        return _video_info(path, thumb)
+    except (subprocess.TimeoutExpired, ValueError, OSError):
+        return 0, 0, 0.0
+
+
+def _video_info(path, thumb):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                         "stream=width,height:stream_tags=rotate:format=duration", "-of", "json", path],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, timeout=60)
     j = json.loads(r.stdout or "{}")
     s = (j.get("streams") or [{}])[0]
     w, h = s.get("width", 0), s.get("height", 0)
@@ -80,7 +88,7 @@ def video_info(path, thumb):
         w, h = h, w
     dur = float(j.get("format", {}).get("duration", 0) or 0)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "1" if dur > 2 else "0", "-i", path, "-frames:v", "1",
-                    "-vf", "scale=256:256:force_original_aspect_ratio=increase,crop=256:256", thumb])
+                    "-vf", "scale=256:256:force_original_aspect_ratio=increase,crop=256:256", thumb], capture_output=True, timeout=120)
     return w, h, dur
 
 
@@ -88,21 +96,25 @@ def process(args):
     i, path = args
     ext = os.path.splitext(path)[1].lower()
     kind = "video" if ext in VID else "photo"
-    rec = {"id": i, "path": path, "name": os.path.basename(path), "ext": ext, "kind": kind,
-           "bytes": os.path.getsize(path), "sha256": sha(path)}
+    rec = {"id": i, "path": path, "name": os.path.basename(path), "ext": ext, "kind": kind, "bytes": 0, "sha256": f"unreadable-{i}"}
     thumb = os.path.join(THUMBS, f"{i}.jpg")
+    placeholder = False
     try:
+        rec["bytes"] = os.path.getsize(path)  # inside the try: a locked file, an iCloud placeholder or a drive hiccup
+        rec["sha256"] = sha(path)             # must not stop the whole scan
         if kind == "video":
             rec["w"], rec["h"], rec["duration"] = video_info(path, thumb)
-            if not os.path.exists(thumb):  # no ffmpeg: grey placeholder so the dashboard still works
+            if not os.path.exists(thumb):  # no ffmpeg (or it failed): placeholder so the dashboard still works
                 Image.new("RGB", (256, 256), (60, 60, 66)).save(thumb)
+                placeholder = True
         else:
             with Image.open(path) as im:
                 rec["w"], rec["h"] = im.size
                 im.draft("RGB", (512, 512))
                 square(ImageOps.exif_transpose(im)).save(thumb, quality=80)
         with Image.open(thumb) as t:
-            rec["phash"] = str(imagehash.phash(t))
+            if not placeholder:  # identical grey placeholders would make every video a "duplicate"
+                rec["phash"] = str(imagehash.phash(t))
             t.convert("RGB").resize((72, 72)).save(os.path.join(MINI, f"{i}.jpg"), quality=72)
     except Exception as e:  # unreadable file: keep it in the inventory, flag it
         rec["error"] = str(e)[:200]
@@ -121,10 +133,11 @@ def process(args):
     return rec
 
 
-files = sorted(os.path.join(dp, f) for dp, _, fs in os.walk(src) for f in fs
-               if os.path.splitext(f)[1].lower() in IMG | VID and not f.startswith("._"))
+files, blocked = list_media(src)
 if not files:
-    sys.exit("No photos or videos found in that folder.")
+    sys.exit(BLOCKED_HELP if blocked else "No photos or videos found in that folder.")
+if blocked:
+    print(f"  note: macOS blocked {len(blocked)} folder(s) inside, so they were skipped. {BLOCKED_HELP}", flush=True)
 if args.limit and args.limit < len(files):
     files = sorted(random.Random(0).sample(files, args.limit))
 print(f"Scanning {len(files)} files...", flush=True)

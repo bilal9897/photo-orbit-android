@@ -40,7 +40,37 @@ const ICONS = {
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
   clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  face: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
+  paw: '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z"/>',
+  food: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  mountain: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/><path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"/>',
+  city: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+  house: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  doc: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
+  phone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+  plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  screen: '<path d="M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/>',
+  film: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c2.1 0 2 .9 2 2"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  video: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  waves: '<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  sparkles: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/>',
 };
+/* a folder's icon: by its key, else by words in its name (so folders people add get a fitting icon too) */
+const CAT_ICON = { selfies: "face", people: "users", pets: "paw", food: "food", travel: "mountain", city: "city", home: "house",
+  docs: "doc", memes: "smile", screenshots: "phone", vtalk: "mic", vtravel: "plane", vscreen: "screen", vclips: "film", _dupes: "copy" };
+const WORD_ICON = [[/selfie|face|portrait/i, "face"], [/people|family|friend|group|wedding|party/i, "users"], [/pet|dog|cat|animal|bird/i, "paw"],
+  [/food|drink|cafe|café|restaurant|meal|dinner|lunch|biryani|coffee/i, "food"], [/beach|sea|ocean|lake|river|pool|water/i, "waves"],
+  [/travel|trip|nature|mountain|hike|landscape|temple|monument|landmark/i, "mountain"], [/city|night|street|building|event|concert/i, "city"],
+  [/home|house|room|everyday|desk/i, "house"], [/doc|receipt|bill|ticket|paper|note|work/i, "doc"], [/meme|post|reel|idea|saved|fun/i, "smile"],
+  [/screenshot|chat|app/i, "phone"], [/kid|baby|child|love|couple/i, "heart"], [/talk|vlog|selfie video|voice|podcast/i, "mic"],
+  [/screen|record/i, "screen"], [/flight|plane|airport|drive|car|road/i, "plane"], [/clip|video|movie|film/i, "film"]];
+const catIcon = c => CAT_ICON[c.key] || (WORD_ICON.find(([re]) => re.test(c.label || "")) || [])[1] || (c.kind === "video" ? "video" : "camera");
 const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
 const icon = n => { const s = el("span", { "data-icon": n }); s.innerHTML = svg(n); return s; };
 const paintIcons = (root = document) => root.querySelectorAll("[data-icon]").forEach(e => { if (!e.firstChild) e.innerHTML = svg(e.dataset.icon); });
@@ -54,7 +84,7 @@ function setTheme(t) {
   $("theme").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
 }
 let theme = "light";
-try { theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) {}
+try { theme = localStorage.getItem("theme") || "light"; } catch (e) {}
 setTheme(theme === "system" ? "light" : theme);
 $("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
 
@@ -62,7 +92,7 @@ $("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "
 let S = {};                                 // server state
 let mode = "loading";                       // setup | running | done
 let cats = [], catBy = {}, items = [], byId = {}, dupeIds = new Set(), labels = {};
-const pick = { source: null, dest: null, peek: null, advanced: false, labeler: "claude", sample: false, typing: null };
+const pick = { source: null, dest: null, peek: null, advanced: false, labeler: "claude", sample: false, typing: null, picking: null };
 let tiles = [], run = "idle", order = [], released = 0, landed = 0, t0 = 0;
 const queue = [], flown = new Set();
 const stats = { photos: 0, videos: 0, dupes: 0, saved: 0 };
@@ -89,11 +119,21 @@ async function loadLibrary(withLabels) {
   items = (inv || []).map(r => ({ ...r, cat: labels[r.id], dupe: dupeIds.has(r.id),
     mini: `${BASE}mini/${r.id}.jpg`, src: `${BASE}thumbs/${r.id}.jpg` }));
   byId = Object.fromEntries(items.map(it => [it.id, it]));
+  preload(items);
   return { inv, lab, src };
 }
+/* Previews are served uncached (ids are reused between libraries), so load each small copy once per page
+   and clone it: a clone of a loaded image draws instantly, so flying photos are never blank squares. */
+const pre = new Map();
+function preload(list) {
+  pre.clear();
+  list.forEach(it => { const i = new Image(); i.decoding = "async"; i.src = it.mini; pre.set(it.id, i); });
+}
 function miniImg(it) {  // small copy for the animation; falls back to the bigger preview for older scans
+  const p = pre.get(it.id);
+  if (p && p.complete && p.naturalWidth) { const c = p.cloneNode(); c.alt = ""; return c; }
   const img = el("img", { src: it.mini, alt: "" });
-  img.onerror = () => { img.onerror = null; img.src = it.src; };
+  img.onerror = () => { img.onerror = () => { img.onerror = null; img.classList.add("missing"); }; img.src = it.src; };
   return img;
 }
 
@@ -101,10 +141,18 @@ function miniImg(it) {  // small copy for the animation; falls back to the bigge
 function setPill(kind, text) {
   $("pill").querySelector(".dot").className = "dot" + (kind ? " " + kind : "");
   $("pilltext").textContent = text + (DEMO ? " · demo" : "");
+  $("pill").classList.toggle("working", kind === "busy");
+  document.body.classList.toggle("is-working", kind === "busy");
 }
 function setHeader() {
   const src = mode === "setup" ? pick.source : S.source;
-  $("source").textContent = src ? tilde(src) + (S.limit && mode !== "setup" ? ` · sample of ${fmt(S.limit)}` : "") : "";
+  const nm = src ? baseName(src) : "camera roll";
+  if ($("titleName").textContent !== nm) { $("titleName").textContent = nm; const h = $("titleName"); h.classList.remove("swipe"); void h.offsetWidth; h.classList.add("swipe"); }
+  $("titleWord").hidden = !src;
+  $("title").title = src || "";
+  $("source").textContent = src && S.limit && mode !== "setup" ? `sample of ${fmt(S.limit)}` : "";
+  const n = mode === "setup" ? (pick.peek ? pick.peek.photos + pick.peek.videos : 0) : items.length;
+  $("caption").textContent = !src ? "your photos, still a total mess" : n ? `${fmt(n)} photos & videos, still a total mess` : "";
   $("total").hidden = !items.length || mode === "setup";
   $("total").textContent = fmt(items.length);
   $("btnOpen").hidden = !(mode === "done" && S.sorted);
@@ -114,21 +162,25 @@ function setHeader() {
 }
 
 /* ---------- folder cards ---------- */
+const HUES = [14, 340, 262, 205, 160, 35, 290, 190, 120, 50, 230, 0];
+let hueN = 0;
 function card(c) {
   const wide = c.key === "_dupes";
-  const e = el("button", { class: "card" + (wide ? " wide review" : ""), onclick: () => mode === "setup" ? null : openFolder(c) },
-    el("div", { class: "ch" }, el("span", {}, c.emoji || "📁"), el("span", { class: "name" }, c.label), el("span", { class: "mx-count" }, "0")),
+  const e = el("button", { class: "card" + (wide ? " wide review" : ""), style: `--h:${wide ? 28 : HUES[hueN++ % HUES.length]}`, onclick: () => mode === "setup" ? null : openFolder(c) },
+    el("div", { class: "ch" }, el("span", { class: "ico" }, icon(catIcon(c))), el("span", { class: "name" }, c.label), el("span", { class: "mx-count" }, "0")),
     el("div", { class: "grid" }, Array.from({ length: wide ? 24 : 12 }, () => el("div", { class: "slot" }))));
   Object.assign(c, { el: e, badge: e.querySelector(".mx-count"), slots: [...e.querySelectorAll(".slot")], queued: 0, landed: [] });
   return e;
 }
 function buildCards() {
+  hueN = 0;
   $("photos").replaceChildren(...cats.filter(c => c.kind === "photo").map(card));
   $("videos").replaceChildren(...cats.filter(c => c.kind === "video").map(card), card(catBy._dupes));
   Object.assign(stats, { photos: 0, videos: 0, dupes: 0, saved: 0 });
   released = landed = 0;
   flown.clear();
 }
+const TILE = 34;  // px, the photo tiles in the sphere (keep in sync with app.css)
 const targetOf = it => it.dupe ? catBy._dupes : (catBy[it.cat] || catBy._dupes);
 
 /* ---------- sphere ---------- */
@@ -145,6 +197,7 @@ function buildSphere(srcs) {  // srcs: [{img element factory}] , at most 320 til
   }
 }
 function sphereFromItems() {
+  if (pre.size !== items.length) preload(items);
   order = shuffle(items.map((_, i) => i));
   buildSphere(order.map(i => () => miniImg(items[i])));
   order.forEach((idx, k) => { if (tiles.length) { tiles[k % tiles.length].left++; items[idx].tile = tiles[k % tiles.length]; } });
@@ -152,13 +205,53 @@ function sphereFromItems() {
 function geom() {
   const r = $("stage").getBoundingClientRect();
   const lift = mode === "running" ? 0.42 : 0.5;
-  return { cx: r.left + r.width / 2, cy: r.top + r.height * lift, R: Math.min(r.width, r.height) * (mode === "running" ? 0.32 : 0.36) };
+  return { cx: r.left + r.width / 2, cy: r.top + r.height * lift, R: Math.min(r.width * 0.46, r.height * (mode === "running" ? 0.36 : 0.4)) };
 }
+let haloKey = "";
+function placeHalo(cx, cy, R) {
+  const k = `${cx|0},${cy|0},${R|0}`;
+  if (k === haloKey) return;
+  haloKey = k;
+  const h = $("halo"), f = $("floor");
+  h.style.transform = `translate3d(${cx - R * 1.6}px,${cy - R * 1.6}px,0)`; h.style.width = h.style.height = R * 3.2 + "px";
+  f.style.transform = `translate3d(${cx - R * 0.9}px,${cy + R * 1.08}px,0)`; f.style.width = R * 1.8 + "px"; f.style.height = R * 0.22 + "px";
+}
+/* little folder-name tags that drift off the sphere as photos leave it */
+let lastTag = 0;
+function tagFor(c, x, y) {
+  const now = performance.now();
+  if (now - lastTag < 260 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  lastTag = now;
+  const tag = el("div", { class: "tag", style: `--h:${c.el ? getComputedStyle(c.el).getPropertyValue("--h") : 28}` }, icon(catIcon(c)), c.label);
+  $("tags").append(tag);
+  const dx = (Math.random() - .5) * 140, dy = -50 - Math.random() * 50;
+  const a = tag.animate([
+    { transform: `translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(.6)`, opacity: 0 },
+    { transform: `translate3d(${x + dx * .4}px,${y + dy * .4}px,0) translate(-50%,-50%) scale(1)`, opacity: 1, offset: .2 },
+    { transform: `translate3d(${x + dx * .8}px,${y + dy * .8}px,0) translate(-50%,-50%) scale(1)`, opacity: 1, offset: .75 },
+    { transform: `translate3d(${x + dx}px,${y + dy}px,0) translate(-50%,-50%) scale(.95)`, opacity: 0 },
+  ], { duration: 2000, easing: "cubic-bezier(.2,.7,.2,1)" });
+  a.onfinish = () => tag.remove();
+  thinking(c);
+}
+let thinkAt = 0;
+function thinking(c) {
+  const now = performance.now();
+  if (now - thinkAt < 1100) return;
+  thinkAt = now;
+  const t = $("thinking");
+  const lines = c.key === "_dupes" ? ["Spotting a duplicate", "Catching a burst shot", "Found a copy"] :
+    [`Sorting ${c.label.toLowerCase()}`, `Finding ${c.label.toLowerCase()}`, `This one's ${c.label.toLowerCase()}`];
+  t.replaceChildren(el("span", { class: "spark" }, icon("sparkles")), ` ${lines[Math.floor(Math.random() * lines.length)]}…`);
+  t.classList.remove("swap"); void t.offsetWidth; t.classList.add("swap");
+}
+
 function drawSphere(dt) {
   if (!tiles.length) return;
   rot += dt * 0.00035;
   const tilt = Math.sin(performance.now() / 4000) * 0.35;
   const { cx, cy, R } = geom();
+  placeHalo(cx, cy, R);
   const ca = Math.cos(rot), sa = Math.sin(rot), cb = Math.cos(tilt), sb = Math.sin(tilt);
   for (const t of tiles) {
     if (!t.alive) continue;
@@ -166,7 +259,7 @@ function drawSphere(dt) {
     const y = t.y * cb - z * sb; z = t.y * sb + z * cb;
     const depth = (z + 1) / 2;
     t.s = 0.45 + depth * 0.75; t.sx = cx + x * R; t.sy = cy + y * R;
-    t.el.style.transform = `translate3d(${(t.sx - 14).toFixed(1)}px,${(t.sy - 14).toFixed(1)}px,0) scale(${t.s.toFixed(3)})`;
+    t.el.style.transform = `translate3d(${(t.sx - TILE / 2).toFixed(1)}px,${(t.sy - TILE / 2).toFixed(1)}px,0) scale(${t.s.toFixed(3)})`;
     t.el.style.opacity = (0.2 + depth * 0.8).toFixed(2);
     t.el.style.zIndex = Math.round(depth * 100);
   }
@@ -180,20 +273,32 @@ function release(it) {
   const c = targetOf(it);
   const to = c.slots[c.queued++ % c.slots.length].getBoundingClientRect();
   const t = it.tile || { sx: geom().cx, sy: geom().cy, s: 1, left: 1, el: null };
-  const s = 28 * (t.s || 1), img = miniImg(it);
+  const s = TILE * (t.s || 1), img = miniImg(it);
   img.style.width = img.style.height = s + "px";
+  if (!(img.complete && img.naturalWidth)) { img.style.opacity = 0; img.addEventListener("load", () => img.style.opacity = "", { once: true }); }
   $("fly").append(img);
   if (t.el && --t.left <= 0) { t.alive = false; t.el.style.opacity = 0; }
-  const mx = (t.sx + to.left) / 2 + (Math.random() - .5) * 120, my = (t.sy + to.top) / 2 - 60 - Math.random() * 80;
+  tagFor(c, t.sx, t.sy);
+  const mx = (t.sx + to.left) / 2 + (Math.random() - .5) * 160, my = (t.sy + to.top) / 2 - 80 - Math.random() * 100;
   const a = img.animate([
     { transform: `translate3d(${t.sx - s / 2}px,${t.sy - s / 2}px,0) scale(1)` },
-    { transform: `translate3d(${mx - s / 2}px,${my - s / 2}px,0) scale(1.2) rotate(${(Math.random() - .5) * 50}deg)`, offset: .45 },
+    { transform: `translate3d(${mx - s / 2}px,${my - s / 2}px,0) scale(1.7) rotate(${(Math.random() - .5) * 40}deg)`, offset: .45 },
     { transform: `translate3d(${to.left}px,${to.top}px,0) scale(${to.width / s})` },
   ], { duration: 650 + Math.random() * 400, easing: "cubic-bezier(.55,0,.25,1)" });
   a.onfinish = () => { img.remove(); land(it, c, true); };
 }
+const feed = [];
+function pushFeed(it, c) {
+  const f = $("feed"); if (!f) return;
+  const row = el("div", { class: "fi", style: `--h:${c.el ? c.el.style.getPropertyValue("--h") : 28}` },
+    miniImg(it), el("span", { class: "fi-ico" }, icon(catIcon(c))), el("span", { class: "fi-l" }, c.key === "_dupes" ? "Duplicate" : c.label));
+  f.prepend(row);
+  while (f.children.length > 3) f.lastChild.remove();
+}
+let feedAt = 0;
 function land(it, c, live) {
   c.landed.push(it);
+  if (live && performance.now() - feedAt > 180) { feedAt = performance.now(); pushFeed(it, c); }
   if (live) {
     const recent = c.landed.slice(-c.slots.length).reverse();
     c.slots.forEach((s, i) => { const w = recent[i]; if (w && s.dataset.id !== String(w.id)) { s.dataset.id = w.id; s.replaceChildren(miniImg(w)); } });
@@ -218,8 +323,8 @@ function fillStatic() {  // results without animation
 function showDone(celebrateNow) {
   document.body.classList.add("is-done");
   $("bigF").textContent = `${cats.length} folders`;
-  $("chipD").textContent = `🗂️ ${fmt(stats.dupes)} duplicates`;
-  $("chipS").textContent = `💾 ${size(stats.saved)} freed`;
+  $("chipD").replaceChildren(icon("copy"), ` ${fmt(stats.dupes)} duplicates`);
+  $("chipS").replaceChildren(icon("sparkles"), ` ${size(stats.saved)} can be freed`);
   if (celebrateNow) { countUp($("bigN"), items.length, 900); confetti(); } else $("bigN").textContent = fmt(items.length);
   setPill("live", "Sorted");
 }
@@ -297,7 +402,7 @@ function phaseEstimates(files, bytes, scan = true) {
     apply: 2 + files * 0.018,
   };
 }
-const NAMES = { scan: "Looking at every file", dupes: "Finding duplicates", label: "Claude is sorting your photos", apply: "Building your folders" };
+const NAMES = { check: "Checking your Claude sign-in", scan: "Looking at every file", dupes: "Finding duplicates", label: "Claude is sorting your photos", apply: "Building your folders" };
 function overallProgress() {
   const j = S.job || {}; if (!j.phases || !j.phases.length) return 0;
   const est = runEstimates(), total = j.phases.reduce((s, p) => s + est[p], 0) || 1;
@@ -347,20 +452,27 @@ function setupCard() {
 
   // 1. photos
   if (!pick.source) {
+    setPill(null, "Choose your photos");
     box.append(el("div", { class: "q" }, el("span", { class: "n" }, "1"), el("div", {},
       el("h2", {}, "Choose your photos"),
       el("p", {}, "A Google Photos or Apple Photos export, or any folder with photos and videos. Nothing in it gets moved or deleted."))));
     if (mac && pick.typing !== "source") box.append(el("div", { class: "acts" },
-      el("button", { class: "mx-btn solid big-btn", onclick: () => pickFolder("source") }, icon("folder"), "Choose folder"), typeLink("source")));
+      el("button", { class: "mx-btn solid big-btn", disabled: pick.picking === "source", onclick: () => pickFolder("source") }, icon("folder"),
+        pick.picking === "source" ? "Waiting for you to pick…" : "Choose folder"), typeLink("source")));
     else box.append(pathBox("source", "/Users/you/Pictures/Camera roll"));
+    if (pick.picking === "source") box.append(el("p", { class: "hint" }, "A folder window is open. If you can't see it, it may be behind this browser window."));
     if (S.source && S.source !== pick.source) box.append(el("button", { class: "linkish recent", onclick: () => choose("source", S.source) }, `Last time: ${tilde(S.source)}`));
     return box;
   }
   const pk = pick.peek;
-  box.append(el("div", { class: "q done" }, el("span", { class: "n" }, icon("check")), el("div", {},
-    el("h3", {}, "Photos"), el("div", { class: "picked", title: pick.source }, icon("folder"), el("span", {}, tilde(pick.source))),
-    pk ? el("p", { class: "meta" }, `${fmt(pk.photos)} photos · ${fmt(pk.videos)} videos · ${size(pk.bytes)}`) : el("p", { class: "meta" }, "Counting…")),
-    el("button", { class: "linkish", onclick: () => { pick.source = pick.peek = pick.dest = null; pick.typing = null; resetStageForSetup(); renderPanel(); } }, "Change")));
+  setPill(pk ? "live" : "busy", pk ? "Folder selected · ready to sort" : "Reading your folder…");
+  box.append(el("div", { class: "q done chosen" }, el("span", { class: "n" }, icon("check")), el("div", {},
+    el("h3", { class: "ok" }, pk ? "Folder selected" : "Reading folder…"),
+    el("div", { class: "picked big", title: pick.source }, icon("folder"), el("span", {}, baseName(pick.source))),
+    el("p", { class: "path" }, tilde(pick.source)),
+    pk ? el("p", { class: "meta" }, `${fmt(pk.photos)} photos · ${fmt(pk.videos)} videos · ${size(pk.bytes)}`) : el("p", { class: "meta" }, "Counting photos and videos…")),
+    el("button", { class: "linkish", onclick: () => { pick.source = pick.peek = pick.dest = null; pick.typing = null; resetStageForSetup(); renderPanel(); setHeader(); } }, "Change")));
+  if (!pk) return box;
 
   // 2. where to save
   if (!pick.dest) {
@@ -371,12 +483,14 @@ function setupCard() {
     if (mac && pick.typing !== "dest") box.append(el("div", { class: "acts col" },
       el("button", { class: "mx-btn solid big-btn", onclick: () => choose("dest", sug) }, icon("check"), "Next to my photos"),
       el("p", { class: "meta mono", title: sug }, tilde(sug)),
-      el("div", { class: "row" }, el("button", { class: "mx-btn small", onclick: () => pickFolder("dest") }, icon("folder"), "Choose another folder"), typeLink("dest"))));
+      el("div", { class: "row" }, el("button", { class: "mx-btn small", disabled: pick.picking === "dest", onclick: () => pickFolder("dest") }, icon("folder"),
+        pick.picking === "dest" ? "Waiting for you to pick…" : "Choose another folder"), typeLink("dest"))));
     else box.append(pathBox("dest", sug), el("button", { class: "linkish", onclick: () => choose("dest", sug) }, `Use ${tilde(sug)}`));
     return box;
   }
   box.append(el("div", { class: "q done" }, el("span", { class: "n" }, icon("check")), el("div", {},
-    el("h3", {}, "Sorted copies go to"), el("div", { class: "picked", title: pick.dest }, icon("folder"), el("span", {}, tilde(pick.dest)))),
+    el("h3", {}, "Sorted copies go to"), el("div", { class: "picked", title: pick.dest }, icon("folder"), el("span", {}, baseName(pick.dest))),
+    el("p", { class: "path" }, tilde(pick.dest))),
     el("button", { class: "linkish", onclick: () => { pick.dest = null; pick.typing = null; renderPanel(); } }, "Change")));
 
   // 3. start
@@ -395,7 +509,7 @@ function setupCard() {
 }
 
 function advancedBox(files) {
-  const chips = kind => cats.filter(c => c.kind === kind).map(c => el("span", { class: "fchip" }, `${c.emoji || "📁"} ${c.label}`,
+  const chips = kind => cats.filter(c => c.kind === kind).map(c => el("span", { class: "fchip" }, icon(catIcon(c)), ` ${c.label}`,
     el("button", { "aria-label": `Remove ${c.label}`, onclick: () => saveCats(cats.filter(x => x !== c)) }, icon("x"))));
   const adder = kind => {
     const box = el("span", { class: "fchip add" });
@@ -436,12 +550,20 @@ async function saveCats(next) {
   setCats(S.categories); buildCards(); renderPanel();
 }
 
+const baseName = p => (p || "").split(/[\\/]/).filter(Boolean).pop() || p;
+
 async function pickFolder(key) {
+  if (pick.picking) return;
   const prompt = key === "source" ? "Choose the folder with your photos" : "Choose where to save the sorted folders";
-  try {
-    const r = await api("/api/pick", { prompt });
-    if (r.path) await choose(key, r.path);
-  } catch (e) {}
+  pick.picking = key; renderPanel();
+  let r = null;
+  try { r = await api("/api/pick", { prompt }); }
+  catch (e) {  // server errors are already shown by api(); this catches a lost connection
+    if (e.name !== "Error") toast("Couldn't reach the photo sorter. Is it still running? Try ./start.sh again.");
+  }
+  pick.picking = null;
+  if (r && r.path) await choose(key, r.path);
+  else renderPanel();
 }
 async function choose(key, path) {
   if (!path) return toast("Pick a folder first.");
@@ -449,10 +571,15 @@ async function choose(key, path) {
   if (key === "source") {
     pick.peek = null; pick.dest = null; renderPanel(); setHeader();
     try { pick.peek = await api("/api/peek", { source: path }); pick.source = pick.peek.source; }
-    catch (e) { pick.source = null; renderPanel(); return; }
-    if (!pick.peek.photos && !pick.peek.videos) { toast("No photos or videos in that folder."); pick.source = null; }
-    else buildSphere(pick.peek.previews.map(u => () => el("img", { src: u, alt: "" })));
-  }
+    catch (e) { pick.source = null; renderPanel(); setHeader(); return; }
+    if (!pick.peek.photos && !pick.peek.videos) { toast("No photos or videos in that folder."); pick.source = pick.peek = null; }
+    else {
+      // Default the sorted copies to "next to my photos" so the next step is simply Start sorting.
+      pick.dest = pick.peek.suggested_dest || pick.source + " (sorted)";
+      buildSphere(pick.peek.previews.map(u => () => el("img", { src: u, alt: "" })));
+      toast(`✓ Folder selected: ${baseName(pick.source)} (${fmt(pick.peek.photos)} photos, ${fmt(pick.peek.videos)} videos)`);
+    }
+  } else toast(`✓ Sorted copies will go to: ${baseName(path)}`);
   renderPanel(); setHeader();
 }
 
@@ -474,6 +601,7 @@ function sortWithClaude() {
 }
 
 async function startSorting() {
+  if (!pick.source && S.source) { pick.source = S.source; pick.dest = pick.dest || S.sorted || S.source + " (sorted)"; }  // "Try again" after a reload
   if (!pick.source || !pick.dest) return sortWithClaude();
   const files = pick.peek ? pick.peek.photos + pick.peek.videos : 0;
   if (pick.labeler === "jev") {
@@ -542,19 +670,54 @@ async function pollRun() {
 function runCard() {
   const j = S.job || {};
   const failed = !j.running && j.code && j.code !== 0;
+  if (failed && j.needs_login) return loginCard(j);
+  if (failed && j.limit) return el("div", { class: "run login mx-rise" },
+    el("div", { class: "login-ico" }, "⏳"),
+    el("h2", {}, "Claude needs a short break"),
+    el("p", { class: "sub" }, "Your Claude plan's usage limit was reached. Everything sorted so far is kept, and nothing was changed in your photos."),
+    el("p", { class: "sub" }, "When your limit resets (usually within a few hours), press Continue and it picks up where it stopped."),
+    el("div", { class: "row-btns" }, el("button", { class: "mx-btn solid big-btn", onclick: startSorting }, icon("play"), "Continue sorting"),
+      el("button", { class: "mx-btn", onclick: backToSetup }, "Back")));
   const steps = (j.phases || []).map(p => {
     const idx = j.phases.indexOf(p), cur = j.phases.indexOf(j.phase);
     const state = j.phase === "done" || idx < cur ? "ok" : p === j.phase ? (failed ? "bad" : "now") : "";
     return el("li", { class: state }, state === "ok" ? icon("check") : el("i", {}), { scan: "Scan", dupes: "Duplicates", label: "Label", apply: "Folders" }[p]);
   });
   const pct = j.total ? Math.round(j.done / j.total * 100) : 0;
-  return el("div", { class: "run" },
-    el("div", { class: "run-h" }, el("b", {}, failed ? "Something went wrong" : NAMES[j.phase] || "Getting ready"),
+  const lastLine = (j.log || []).filter(l => l && !l.startsWith("$")).slice(-1)[0] || "";
+  return el("div", { class: "run" + (failed ? " failed" : "") },
+    el("div", { class: "run-h" }, el("b", {}, failed ? "Sorting stopped" : NAMES[j.phase] || "Getting ready"),
       el("span", { class: "num", id: "timer" }, "")),
     el("div", { class: "pbar" }, el("i", { style: `width:${failed ? 100 : pct}%` })),
     el("ol", { class: "phases" }, steps),
-    failed ? el("pre", { class: "log" }, (j.log || []).slice(-8).join("\n")) : null,
-    failed ? el("button", { class: "mx-btn small solid", onclick: startSorting }, "Try again") : null);
+    failed ? el("p", { class: "why" }, lastLine.replace(/^\s+/, "")) : null,
+    failed ? el("details", { class: "more-log" }, el("summary", {}, "Show details"), el("pre", { class: "log" }, (j.log || []).slice(-12).join("\n"))) : null,
+    failed ? el("div", { class: "row-btns" }, el("button", { class: "mx-btn solid", onclick: startSorting }, icon("play"), "Try again"),
+      el("button", { class: "mx-btn", onclick: backToSetup }, "Back")) : null);
+}
+function loginCard(j) {
+  const copy = (text, btn) => {
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      () => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1400); },
+      () => toast("Type it yourself: " + text));
+  };
+  const cmd = (text) => { const b = el("button", { class: "copy", onclick: () => copy(text, b) }, "Copy"); return el("div", { class: "cmd" }, el("code", {}, text), b); };
+  return el("div", { class: "run login mx-rise" },
+    el("div", { class: "login-ico" }, "🔑"),
+    el("h2", {}, "Claude needs you to sign in again"),
+    el("p", { class: "sub" }, "Your photos are fine and nothing was changed. Claude Code's sign-in on this Mac has expired, so it can't look at the photos yet."),
+    el("ol", { class: "steps" },
+      el("li", {}, "Open the ", el("b", {}, "Terminal"), " app (press ⌘ Space, type Terminal, press Enter)."),
+      el("li", {}, "Type this and press Enter:", cmd("claude")),
+      el("li", {}, "Then type this, press Enter and follow the steps in your browser:", cmd("/login")),
+      el("li", {}, "Come back here and press ", el("b", {}, "Try again"), ".")),
+    el("div", { class: "row-btns" }, el("button", { class: "mx-btn solid big-btn", onclick: startSorting }, icon("play"), "I've signed in, try again"),
+      el("button", { class: "mx-btn", onclick: backToSetup }, "Back")));
+}
+function backToSetup() {
+  clearInterval(monitor);
+  mode = "setup"; run = "idle";
+  setHeader(); renderPanel();
 }
 function paintTimer() {
   const t = $("timer"); if (!t || !S.job || !S.job.started) return;
@@ -641,7 +804,7 @@ function openFolder(c) {
   more();
   overlay(el("div", { class: "fb-scrim", onclick: e => e.target === e.currentTarget && closeAll() },
     el("div", { class: "fb-dialog wide", role: "dialog", "aria-label": c.label },
-      el("div", { class: "fb-head" }, el("h2", {}, c.emoji || "📁", ` ${c.label}`, el("span", { class: "mx-count" }, fmt(all.length))),
+      el("div", { class: "fb-head" }, el("h2", {}, el("span", { class: "h-ico" }, icon(catIcon(c))), ` ${c.label}`, el("span", { class: "mx-count" }, fmt(all.length))),
         el("div", { class: "acts" },
           S.sorted && !DEMO ? el("button", { class: "mx-btn small", onclick: () => api("/api/open", { folder: c.key === "_dupes" ? "_Review/duplicates" : c.label.replace(/&/g, "and").replace(/\//g, "-") }) }, icon("folder"), "Open in Finder") : null,
           el("button", { class: "mx-icon", onclick: closeAll, "aria-label": "Close" }, icon("x")))),
@@ -659,7 +822,7 @@ function lightbox(list, i) {
     it.cat = key; it.dupe = false; dupeIds.delete(it.id);
     toast(`Moved to ${catBy[key].label}. It moves on disk the next time you sort.`);
     fillStatic(); showDone(false);
-  } }, cats.filter(c => c.kind === it.kind).map(c => el("option", { value: c.key, selected: c.key === it.cat }, `${c.emoji || ""} ${c.label}`)));
+  } }, cats.filter(c => c.kind === it.kind).map(c => el("option", { value: c.key, selected: c.key === it.cat }, c.label)));
   const box = el("div", { class: "lightbox", role: "dialog", "aria-label": it.name },
     el("div", { class: "media" }, media),
     el("div", { class: "bar" },

@@ -10,7 +10,8 @@ import glob, hashlib, io, json, mimetypes, os, random, re, shutil, subprocess, s
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import CATEGORIES, DATA, IMG, JEV_OUT, LABELS, ROOT, VID, WORK, load, save
+from common import (BLOCKED_HELP, CATEGORIES, DATA, IMG, JEV_OUT, LABELS, LIMIT_HELP, LOGIN_HELP, ROOT, VID, WORK,
+                    claude_check, clear_library, find_claude, list_media, load, save)
 
 PORT = int(os.environ.get("PORT", 8765))
 DASH = os.path.join(ROOT, "dashboard")
@@ -18,7 +19,7 @@ PEEK = os.path.join(DASH, "peek")
 OVERRIDES = os.path.join(WORK, "overrides.json")
 SCRIPTS = os.path.join(ROOT, "scripts")
 PY = sys.executable
-job = {"step": None, "running": False, "log": [], "code": None, "phase": None, "phases": [], "done": 0, "total": 0,
+job = {"needs_login": False, "limit": False, "step": None, "running": False, "log": [], "code": None, "phase": None, "phases": [], "done": 0, "total": 0,
        "started": None, "phase_started": None, "timings": {}}
 
 
@@ -45,9 +46,9 @@ def state():
             "apply": bool(src.get("sorted")) and os.path.exists(os.path.join(DATA, "labels.json")),
         },
         "jev_key": has_jev_key(),
-        "claude_cli": bool(shutil.which("claude")),
+        "claude_cli": bool(find_claude()),
         "overrides": len(load(OVERRIDES, {})),
-        "job": {k: job[k] for k in ("step", "running", "code", "phase", "phases", "done", "total", "started", "phase_started", "timings")}
+        "job": {k: job[k] for k in ("step", "running", "code", "phase", "phases", "done", "total", "started", "phase_started", "timings", "needs_login", "limit")}
                | {"log": job["log"][-40:], "now": time.time()},
         "platform": sys.platform,
     }
@@ -64,15 +65,6 @@ def live_labels():
     return out
 
 
-def clear_library():
-    """A new folder (or sample size) means the old labels no longer match."""
-    for f in (os.path.join(DATA, "labels.json"), os.path.join(DATA, "dupes.json"), JEV_OUT, OVERRIDES):
-        if os.path.exists(f):
-            os.remove(f)
-    for d in (LABELS, os.path.join(WORK, "sheets")):
-        shutil.rmtree(d, ignore_errors=True)
-
-
 def categories_fingerprint():
     return hashlib.sha1(open(CATEGORIES, "rb").read()).hexdigest()[:12]
 
@@ -83,7 +75,13 @@ def stream(cmd):
     for line in p.stdout:
         line = line.rstrip()
         m = re.match(r"PROGRESS (\d+) (\d+)", line)
-        if m:
+        if "USAGE_LIMIT" in line:
+            job["limit"] = True
+            job["log"].append(line.split("USAGE_LIMIT", 1)[1].strip())
+        elif "NEEDS_LOGIN" in line:
+            job["needs_login"] = True
+            job["log"].append(line.split("NEEDS_LOGIN", 1)[1].strip())
+        elif m:
             job["done"], job["total"] = int(m.group(1)), int(m.group(2))
         else:
             job["log"].append(line)
@@ -95,7 +93,7 @@ def start_job(step, phases, body):
         raise RuntimeError("Something is already running. Wait for it to finish.")
     now = time.time()
     job.update(step=step, running=True, log=[f"$ {step}"], code=None, phase=None, phases=phases, done=0, total=0,
-               started=now, phase_started=now, timings={})
+               started=now, phase_started=now, timings={}, needs_login=False, limit=False)
     threading.Thread(target=body, daemon=True).start()
 
 
@@ -113,18 +111,36 @@ def sort_all(args):
     labeler = args.get("labeler") or "claude"
     if not source or not os.path.isdir(os.path.expanduser(source)):
         raise ValueError("Choose the folder with your photos first.")
-    if labeler == "claude" and not shutil.which("claude"):
+    if labeler == "claude" and not find_claude():
         raise ValueError("Claude Code is not installed, so it can't label the photos. Install it, or use Jev under Advanced.")
     if labeler == "jev" and not has_jev_key():
         raise ValueError("Add JEV_KEY=your-key to a .env file in this folder to use Jev.")
+    real = lambda p: os.path.realpath(os.path.expanduser(p))
+    if dest:
+        d, s_ = real(dest), real(source)
+        if d == s_ or d.startswith(s_ + os.sep):
+            raise ValueError("Pick a place for the sorted copies outside your photos folder.")
+        if s_.startswith(d + os.sep):
+            raise ValueError("That folder contains your photos. Pick an empty folder, or use \"Next to my photos\".")
     src = load(os.path.join(DATA, "source.json"), {})
-    have = os.path.exists(os.path.join(DATA, "inventory.json"))
-    need_scan = not have or src.get("source") != os.path.expanduser(source) or int(src.get("limit") or 0) != limit
+    inv = load(os.path.join(DATA, "inventory.json"), None)
+    same = inv is not None and src.get("source") == os.path.expanduser(source) and int(src.get("limit") or 0) == limit
+    if same and not limit:  # photos added or removed since the last scan: scan again
+        same = len(list_media(os.path.expanduser(source))[0]) == len(inv)
+    need_scan = not same
     phases = (["scan"] if need_scan else []) + ["dupes", "label", "apply"]
 
     def body():
         def fail(code):
             job.update(running=False, code=code)
+        if labeler == "claude":
+            job.update(phase="check", phase_started=time.time())
+            ok, msg = claude_check()
+            if not ok:
+                job["log"].append(msg)
+                job["needs_login"] = msg == LOGIN_HELP
+                job["limit"] = msg == LIMIT_HELP
+                return fail(1)
         if need_scan:
             clear_library()
             if run_phase("scan", [os.path.join(SCRIPTS, "scan.py"), source] + (["--limit", str(limit)] if limit else [])):
@@ -172,25 +188,22 @@ def peek(source):
     source = os.path.expanduser(source.strip().rstrip("/"))
     if not os.path.isdir(source):
         raise ValueError("That folder does not exist.")
+    files, blocked = list_media(source)
+    if not files and blocked:
+        raise ValueError(BLOCKED_HELP)
     photos, videos, size, pics = 0, 0, 0, []
-    for dp, dirs, fs in os.walk(source):
-        dirs[:] = [d for d in dirs if not d.startswith(".") and not d.endswith(" (sorted)")]
-        for f in fs:
-            ext = os.path.splitext(f)[1].lower()
-            if f.startswith("._"):
-                continue
-            if ext in IMG:
-                photos += 1
-                if ext in (".jpg", ".jpeg", ".png", ".heic", ".webp"):
-                    pics.append(os.path.join(dp, f))
-            elif ext in VID:
-                videos += 1
-            else:
-                continue
-            try:
-                size += os.path.getsize(os.path.join(dp, f))
-            except OSError:
-                pass
+    for f in files:
+        ext = os.path.splitext(f)[1].lower()
+        if ext in VID:
+            videos += 1
+        else:
+            photos += 1
+            if ext in (".jpg", ".jpeg", ".png", ".heic", ".webp"):
+                pics.append(f)
+        try:
+            size += os.path.getsize(f)
+        except OSError:
+            pass
     shutil.rmtree(PEEK, ignore_errors=True)
     os.makedirs(PEEK)
     from PIL import Image, ImageOps
@@ -228,11 +241,17 @@ def pick_folder(prompt):
     """Native macOS folder picker, shown in front of the browser."""
     if sys.platform != "darwin":
         return None
-    prompt = prompt.replace('"', "'")[:120]
-    script = ('tell application (path to frontmost application as text)\n'
-              f'  POSIX path of (choose folder with prompt "{prompt}")\n'
-              'end tell')
+    prompt = prompt.replace('"', "'").replace("\\", "")[:120]
+    # Show the dialog from osascript itself rather than asking the browser to show it:
+    # that needs macOS "Automation" permission for the browser and fails silently without it.
+    script = ('activate\n'
+              f'POSIX path of (choose folder with prompt "{prompt}")')
     r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+    if r.returncode != 0:
+        if "-128" in r.stderr:  # the person pressed Cancel
+            return None
+        raise ValueError("The folder window couldn't open (" + (r.stderr.strip() or "unknown error")[:160]
+                         + "). Use \"or type a path\" instead.")
     return r.stdout.strip().rstrip("/") or None
 
 
@@ -249,8 +268,11 @@ class H(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(b)))
         self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(b)
+        try:
+            self.end_headers()
+            self.wfile.write(b)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the page was closed or reloaded before the answer was ready
 
     def end_headers(self):
         if self.path.startswith(("/data/", "/peek/")) or self.path.endswith((".js", ".css", ".html")) or self.path == "/":

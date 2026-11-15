@@ -17,8 +17,12 @@ default = os.path.join(os.path.dirname(src_dir.rstrip("/")), os.path.basename(sr
 dest = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else default)
 if not dest:
     sys.exit('Usage: python scripts/apply.py "/where/to/put/Sorted"')
-if src_dir and os.path.abspath(dest).startswith(os.path.abspath(src_dir) + os.sep):
-    sys.exit("Put the sorted folders outside the photos folder, or the next scan would count them twice.")
+if src_dir:
+    d, s_ = os.path.realpath(dest), os.path.realpath(src_dir)
+    if d == s_ or d.startswith(s_ + os.sep):
+        sys.exit("Put the sorted folders outside the photos folder, or the next scan would count them twice.")
+    if s_.startswith(d + os.sep):
+        sys.exit("That folder contains your photos. Pick an empty folder for the sorted copies.")
 recs = load(os.path.join(DATA, "inventory.json"))
 cats = {c["key"]: c for c in categories()}
 dupes = load(os.path.join(DATA, "dupes.json"), [])
@@ -67,14 +71,23 @@ def copy(src, dst):
 os.makedirs(dest, exist_ok=True)
 old = os.path.join(dest, "sorted.csv")
 if os.path.exists(old):  # rebuilding: remove only the copies this tool made last time
+    made = set()
     with open(old) as f:
         for row in csv.DictReader(f):
             p = os.path.join(dest, row["file"])
+            made.add(os.path.dirname(p))
             if os.path.isfile(p):
                 os.remove(p)
-    for d, subdirs, files in os.walk(dest, topdown=False):
-        if d != dest and not os.listdir(d):
-            os.rmdir(d)
+    made.add(os.path.join(dest, "_Review", "duplicates"))
+    made.add(os.path.join(dest, "_Review"))
+    for d in sorted(made, key=len, reverse=True):  # only folders this tool made, and only if now empty
+        try:
+            if os.path.isdir(d) and os.path.realpath(d).startswith(os.path.realpath(dest) + os.sep):
+                leftovers = [x for x in os.listdir(d) if x != ".DS_Store"]
+                if not leftovers:
+                    shutil.rmtree(d)
+        except OSError:
+            pass
 with open(os.path.join(dest, "sorted.csv"), "w", newline="") as fc, \
      open(os.path.join(dest, "duplicates.csv"), "w", newline="") as fd:
     wc, wd = csv.writer(fc), csv.writer(fd)

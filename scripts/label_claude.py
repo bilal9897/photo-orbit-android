@@ -12,16 +12,23 @@ import glob, json, os, re, shutil, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import DATA, LABELS, WORK, categories, load, save
+import threading
+from common import (AUTH_ERROR, DATA, LABELS, LIMIT_HELP, LOGIN_HELP, USAGE_LIMIT, WORK, categories, claude_check,
+                    claude_env, find_claude, load, save)
 
 SHEETS_PER_BATCH = 3
 WORKERS = int(os.environ.get("CLAUDE_WORKERS", 4))
 MODEL = os.environ.get("CLAUDE_MODEL", "sonnet")
 
-claude = shutil.which("claude")
+claude = find_claude()
 if not claude:
     sys.exit("The `claude` command was not found. Install Claude Code from claude.com/claude-code, "
              "or label with Jev under Advanced.")
+
+ok, msg = claude_check()  # fail in seconds with a clear message, not after minutes of retries
+if not ok:
+    print(("NEEDS_LOGIN " if msg == LOGIN_HELP else "USAGE_LIMIT " if msg == LIMIT_HELP else "") + msg, flush=True)
+    sys.exit(3)
 
 sheet_dir = os.path.join(WORK, "sheets")
 if not glob.glob(os.path.join(sheet_dir, "sheet_*.jpg")):
@@ -43,8 +50,13 @@ def ids_in(batch):
     return [str(r["id"]) for r in inv[first:last]]
 
 
+stop = threading.Event()  # set on a sign-in or usage-limit problem: no point starting more batches
+
+
 def run(n, batch):
     out = os.path.join(LABELS, f"claude_{n:02d}.json")
+    if stop.is_set():
+        raise RuntimeError("skipped")
     want = ids_in(batch)
     if os.path.exists(out) and set(want) <= set(load(out, {})):
         return n, len(want), 0.0, "cached"
@@ -60,10 +72,12 @@ def run(n, batch):
     for attempt in range(4):  # Claude sometimes answers early (busy, rate limit): wait and ask again
         if attempt:
             time.sleep(8 * attempt)
+        if stop.is_set():
+            raise RuntimeError("skipped")
         try:
             r = subprocess.run([claude, "-p", prompt, "--model", MODEL, "--allowedTools", "Read", "--strict-mcp-config",
                                 "--setting-sources", "project", "--no-session-persistence", "--output-format", "json"],
-                               cwd=WORK, capture_output=True, text=True, timeout=900)
+                               cwd=WORK, capture_output=True, text=True, timeout=900, env=claude_env())
         except subprocess.TimeoutExpired:
             why = "took longer than 15 minutes"
             continue
@@ -81,6 +95,12 @@ def run(n, batch):
             save(out, labels)
             return n, len(labels), res.get("total_cost_usd", 0) or 0, f"{time.time() - t0:.0f}s" + (f", try {attempt + 1}" if attempt else "")
         why = " ".join(text.split())[:160] or (r.stderr or "").strip()[:160] or "empty answer"
+        if AUTH_ERROR.search(why):  # retrying can't fix a sign-in problem
+            stop.set()
+            raise RuntimeError("NEEDS_LOGIN " + LOGIN_HELP)
+        if USAGE_LIMIT.search(why) and attempt >= 1:  # still limited after a wait: stop everything, keep finished batches
+            stop.set()
+            raise RuntimeError("USAGE_LIMIT " + LIMIT_HELP)
         with open(os.path.join(WORK, f"claude_failed_{n:02d}.txt"), "w") as f:  # keep the raw answer for debugging
             f.write(r.stdout or r.stderr or "")
         print(f"  batch {n + 1}: try {attempt + 1} gave no usable labels ({why}), retrying", flush=True)
@@ -100,7 +120,8 @@ with ThreadPoolExecutor(WORKERS) as ex:
             print(f"  batch {done}/{len(batches)} done: {k} files ({how})", flush=True)
         except Exception as e:
             failed.append(str(e))
-            print(f"  {e}", flush=True)
+            if str(e) != "skipped" and not (stop.is_set() and any(str(e) == f for f in failed[:-1])):
+                print(f"  {e}", flush=True)
 
 labelled = set()
 for f in glob.glob(os.path.join(LABELS, "*.json")):
