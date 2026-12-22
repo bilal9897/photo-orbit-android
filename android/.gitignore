@@ -1,0 +1,10 @@
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+app/src/main/assets/*.tflite
+app/src/main/assets/*.traineddata

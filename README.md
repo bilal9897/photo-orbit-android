@@ -1,3 +1,11 @@
+# Photo Orbit for Android
+
+Native on-device Android beta by Bilal Salmani, built on the concept of the MIT-licensed Claude Photo Sorter. See [android/README.md](android/README.md) for installation/build instructions, tested scope, and known limitations.
+
+The original desktop project remains below.
+
+---
+
 # Photo Sorter, with Claude
 
 **Back from a trip with 2,000 photos and no idea what's in there? Point Claude at the folder and watch every photo fly into its own folder.** Selfies, food, travel, screenshots, videos and duplicates, sorted on your own laptop in minutes.
