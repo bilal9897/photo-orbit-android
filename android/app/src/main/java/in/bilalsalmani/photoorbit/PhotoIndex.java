@@ -22,15 +22,15 @@ import java.util.concurrent.TimeUnit;
 final class PhotoIndex extends SQLiteOpenHelper {
     static final String[] CATEGORIES={"People","Food & drinks","Pets & animals","Travel & nature","City & vehicles","Documents","Screenshots","Home & objects","Videos","Unsorted"};
     final Context ctx;
-    PhotoIndex(Context c){super(c,"photo_index_v1.db",null,1);ctx=c.getApplicationContext();}
+    PhotoIndex(Context c){super(c,"photo_index_v1.db",null,2);ctx=c.getApplicationContext();}
     static final class Item {
         Uri uri; String name="",mime="",folder="",category="Unsorted",tags="",ocr="",sha="",custom="";
-        long size,modified,hash; double blur; int width,height,faces,color; boolean indexed,similar,duplicate,keep;
+        String engine="";byte[] embedding;long size,modified,hash; double blur; int width,height,faces,color; boolean indexed,similar,duplicate,keep;
         boolean video(){return mime.startsWith("video/");}
         boolean screenshot(){return (name+" "+folder).toLowerCase(Locale.ROOT).contains("screenshot");}
     }
-    public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE photos(uri TEXT PRIMARY KEY, modified INTEGER, category TEXT, tags TEXT, ocr TEXT, sha TEXT, hash INTEGER, blur REAL, faces INTEGER, color INTEGER, custom TEXT)");}
-    public void onUpgrade(SQLiteDatabase db,int a,int b){}
+    public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE photos(uri TEXT PRIMARY KEY, modified INTEGER, category TEXT, tags TEXT, ocr TEXT, sha TEXT, hash INTEGER, blur REAL, faces INTEGER, color INTEGER, custom TEXT, engine TEXT NOT NULL DEFAULT 'fast', embedding BLOB)");}
+    public void onUpgrade(SQLiteDatabase db,int a,int b){if(a<2){db.execSQL("ALTER TABLE photos ADD COLUMN engine TEXT NOT NULL DEFAULT 'fast'");db.execSQL("ALTER TABLE photos ADD COLUMN embedding BLOB");}}
     List<Item> load() {
         ArrayList<Item> items=new ArrayList<>();
         loadCollection(items,MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image/");
@@ -39,7 +39,7 @@ final class PhotoIndex extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().query("photos",null,null,null,null,null,null)){
             Map<String,Item> map=new HashMap<>();for(Item p:items)map.put(p.uri.toString(),p);
             while(c.moveToNext()){Item p=map.get(c.getString(0));if(p==null||p.modified!=c.getLong(1))continue;
-                p.category=c.getString(2);p.tags=c.getString(3);p.ocr=c.getString(4);p.sha=c.getString(5);p.hash=c.getLong(6);p.blur=c.getDouble(7);p.faces=c.getInt(8);p.color=c.getInt(9);p.custom=c.getString(10);p.indexed=true;}
+                p.category=c.getString(2);p.tags=c.getString(3);p.ocr=c.getString(4);p.sha=c.getString(5);p.hash=c.getLong(6);p.blur=c.getDouble(7);p.faces=c.getInt(8);p.color=c.getInt(9);p.custom=c.getString(10);p.engine=c.getString(11);p.embedding=c.isNull(12)?null:c.getBlob(12);p.indexed=true;}
         }
         groupDuplicates(items);return items;
     }
@@ -64,7 +64,7 @@ final class PhotoIndex extends SQLiteOpenHelper {
         try(InputStream in=ctx.getContentResolver().openInputStream(p.uri)){Bitmap b=BitmapFactory.decodeStream(in,null,o);if(b==null)throw new IOException("Unreadable image");return scaled(b,size);}
     }
     static Bitmap scaled(Bitmap b,int max){float s=Math.min(1f,max/(float)Math.max(b.getWidth(),b.getHeight()));return Bitmap.createScaledBitmap(b,Math.max(1,Math.round(b.getWidth()*s)),Math.max(1,Math.round(b.getHeight()*s)),true);}
-    void save(Item p){ContentValues v=new ContentValues();v.put("uri",p.uri.toString());v.put("modified",p.modified);v.put("category",p.category);v.put("tags",p.tags);v.put("ocr",p.ocr);v.put("sha",p.sha);v.put("hash",p.hash);v.put("blur",p.blur);v.put("faces",p.faces);v.put("color",p.color);v.put("custom",p.custom);getWritableDatabase().insertWithOnConflict("photos",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
+    void save(Item p){ContentValues v=new ContentValues();v.put("uri",p.uri.toString());v.put("modified",p.modified);v.put("category",p.category);v.put("tags",p.tags);v.put("ocr",p.ocr);v.put("sha",p.sha);v.put("hash",p.hash);v.put("blur",p.blur);v.put("faces",p.faces);v.put("color",p.color);v.put("custom",p.custom);v.put("engine",p.engine);if(p.embedding!=null)v.put("embedding",p.embedding);else v.putNull("embedding");getWritableDatabase().insertWithOnConflict("photos",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
     String digest(Item p)throws Exception {
         MessageDigest d=MessageDigest.getInstance("SHA-256");byte[] b=new byte[65536];
         try(InputStream in=ctx.getContentResolver().openInputStream(p.uri)){if(in==null)throw new IOException();int n;while((n=in.read(b))!=-1){if(Thread.currentThread().isInterrupted())throw new InterruptedException();d.update(b,0,n);}}
@@ -107,11 +107,12 @@ final class PhotoIndex extends SQLiteOpenHelper {
         }
     }
     final class Engine implements AutoCloseable {
-        final Interpreter interpreter;
+        Interpreter interpreter;SemanticEngine semantic;final String mode;
         TessBaseAPI ocrEngine;
         final ArrayList<String> labels=new ArrayList<>();
-        Engine() throws IOException{
-            try(InputStream in=ctx.getAssets().open("mobilenet_v1_1.0_224_quant.tflite")){
+        Engine(String selected) throws Exception{
+            mode=selected;if(!ModelStore.FAST.equals(mode)){semantic=new SemanticEngine(new ModelStore(ctx),mode);try{semantic.prepareVision();}catch(Exception|LinkageError e){semantic.close();throw e;}}
+            if(ModelStore.FAST.equals(mode))try(InputStream in=ctx.getAssets().open("mobilenet_v1_1.0_224_quant.tflite")){
                 ByteArrayOutputStream output=new ByteArrayOutputStream();byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)output.write(b,0,n);
                 byte[] model=output.toByteArray();ByteBuffer bb=ByteBuffer.allocateDirect(model.length).order(ByteOrder.nativeOrder());bb.put(model);bb.rewind();interpreter=new Interpreter(bb,new Interpreter.Options().setNumThreads(2));
             }
@@ -121,24 +122,36 @@ final class PhotoIndex extends SQLiteOpenHelper {
                 if(!language.exists()){File tmp=new File(tessdata,"eng.tmp");try(InputStream in=ctx.getAssets().open("eng.traineddata");OutputStream out=new FileOutputStream(tmp)){byte[] data=new byte[65536];int n;while((n=in.read(data))!=-1)out.write(data,0,n);}if(!tmp.renameTo(language))throw new IOException("OCR data copy failed");}
                 ocrEngine=new TessBaseAPI();if(!ocrEngine.init(dataDir.getAbsolutePath(),"eng",TessBaseAPI.OEM_LSTM_ONLY)){ocrEngine.recycle();ocrEngine=null;}else ocrEngine.setPageSegMode(11);
             }catch(Exception|LinkageError e){android.util.Log.w("PhotoOrbit","OCR unavailable",e);ocrEngine=null;}
-            try(BufferedReader reader=new BufferedReader(new InputStreamReader(ctx.getAssets().open("labels_mobilenet_quant_v1_224.txt")))){String line;while((line=reader.readLine())!=null)labels.add(line);}
+            if(ModelStore.FAST.equals(mode))try(BufferedReader reader=new BufferedReader(new InputStreamReader(ctx.getAssets().open("labels_mobilenet_quant_v1_224.txt")))){String line;while((line=reader.readLine())!=null)labels.add(line);}
         }
         void analyze(Item p)throws Exception {
-            Bitmap b=thumb(p,640), sample=Bitmap.createScaledBitmap(b,224,224,true);
-            ByteBuffer input=ByteBuffer.allocateDirect(224*224*3).order(ByteOrder.nativeOrder());
-            int[] px=new int[224*224];sample.getPixels(px,0,224,0,0,224,224);for(int color:px){input.put((byte)Color.red(color));input.put((byte)Color.green(color));input.put((byte)Color.blue(color));}input.rewind();
-            int classes=interpreter.getOutputTensor(0).shape()[1];byte[][] result=new byte[1][classes];interpreter.run(input,result);
-            Integer[] order=new Integer[classes];for(int i=0;i<classes;i++)order[i]=i;Arrays.sort(order,(x,y)->Integer.compare(result[0][y]&255,result[0][x]&255));
-            StringBuilder found=new StringBuilder();for(int i:order){int score=result[0][i]&255;if(i==0||i>=labels.size()||score<20)continue;if(found.length()>0)found.append(", ");found.append(labels.get(i));if(found.toString().split(", ").length>=5)break;}p.tags=found.toString();
-            if(!p.video()){
-                Bitmap fb=Bitmap.createScaledBitmap(b,320,320,true).copy(Bitmap.Config.RGB_565,false);
-                try{FaceDetector.Face[] faces=new FaceDetector.Face[8];p.faces=new FaceDetector(320,320,8).findFaces(fb,faces);}catch(RuntimeException ignored){p.faces=0;}
-                p.hash=dhash(b);p.blur=sharpness(b);p.color=meanColor(b);
-                if(ocrEngine!=null)try{Bitmap ocrBitmap=indexOcrBitmap(p,b);ocrEngine.setImage(ocrBitmap);String extracted=ocrEngine.getUTF8Text();if(extracted!=null&&ocrEngine.meanConfidence()>=35)p.ocr=extracted.trim().substring(0,Math.min(4000,extracted.trim().length()));ocrEngine.clear();}catch(Exception e){android.util.Log.w("PhotoOrbit","OCR skipped",e);}
-            }
-            p.sha=digest(p);p.category=category(p);p.indexed=true;save(p);
+            Bitmap raw=thumb(p,640);Bitmap b=raw.getConfig()==Bitmap.Config.HARDWARE?raw.copy(Bitmap.Config.ARGB_8888,false):raw;
+            if(b==null)throw new IOException("Could not decode photo");
+            try {
+                String tags;String semanticCategory=null;byte[] embedding=null;
+                if(semantic!=null){SemanticEngine.Match match=semantic.classify(b);tags=match.tags;semanticCategory=match.category;embedding=match.embedding;}
+                else{
+                    Bitmap sample=Bitmap.createScaledBitmap(b,224,224,true);
+                    ByteBuffer input=ByteBuffer.allocateDirect(224*224*3).order(ByteOrder.nativeOrder());int[] px=new int[224*224];sample.getPixels(px,0,224,0,0,224,224);if(sample!=b)sample.recycle();
+                    for(int color:px){input.put((byte)Color.red(color));input.put((byte)Color.green(color));input.put((byte)Color.blue(color));}input.rewind();
+                    int classes=interpreter.getOutputTensor(0).shape()[1];byte[][] result=new byte[1][classes];interpreter.run(input,result);
+                    Integer[] order=new Integer[classes];for(int i=0;i<classes;i++)order[i]=i;Arrays.sort(order,(x,y)->Integer.compare(result[0][y]&255,result[0][x]&255));
+                    StringBuilder found=new StringBuilder();int used=0;for(int i:order){int score=result[0][i]&255;if(i==0||i>=labels.size()||score<20)continue;if(found.length()>0)found.append(", ");found.append(labels.get(i));if(++used>=5)break;}tags=found.toString();
+                }
+                // Reuse metadata and OCR/digests already computed for unchanged originals.
+                if(!p.indexed&&!p.video()){
+                    Bitmap scaled=Bitmap.createScaledBitmap(b,320,320,true),fb=scaled.copy(Bitmap.Config.RGB_565,false);
+                    try{FaceDetector.Face[] faces=new FaceDetector.Face[8];p.faces=new FaceDetector(320,320,8).findFaces(fb,faces);}catch(RuntimeException ignored){p.faces=0;}finally{if(fb!=null&&fb!=scaled)fb.recycle();if(scaled!=b)scaled.recycle();}
+                    p.hash=dhash(b);p.blur=sharpness(b);p.color=meanColor(b);
+                    if(ocrEngine!=null)try{Bitmap ocrBitmap=indexOcrBitmap(p,b);try{ocrEngine.setImage(ocrBitmap);String extracted=ocrEngine.getUTF8Text();if(extracted!=null&&ocrEngine.meanConfidence()>=35)p.ocr=extracted.trim().substring(0,Math.min(4000,extracted.trim().length()));ocrEngine.clear();}finally{if(ocrBitmap!=b)ocrBitmap.recycle();}}catch(Exception e){android.util.Log.w("PhotoOrbit","OCR skipped",e);}
+                }
+                if(p.sha.isEmpty())p.sha=digest(p);
+                p.tags=tags;p.embedding=embedding;p.engine=mode;
+                p.category=p.video()?"Videos":p.screenshot()?"Screenshots":semanticCategory==null?category(p):semanticCategory;
+                p.indexed=true;save(p);
+            }finally{if(b!=raw)b.recycle();raw.recycle();}
         }
         Bitmap indexOcrBitmap(Item p,Bitmap fallback){try{return thumb(p,1050).copy(Bitmap.Config.ARGB_8888,false);}catch(Exception e){return fallback.copy(Bitmap.Config.ARGB_8888,false);}}
-        public void close(){interpreter.close();if(ocrEngine!=null)ocrEngine.recycle();}
+        public void close(){if(interpreter!=null)interpreter.close();if(semantic!=null)semantic.close();if(ocrEngine!=null)ocrEngine.recycle();}
     }
 }

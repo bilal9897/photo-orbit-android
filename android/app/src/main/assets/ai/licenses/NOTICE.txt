@@ -1,0 +1,6 @@
+Photo Orbit AI engine (v1.3)
+TinyCLIP ViT-39M/16 + Text-19M YFCC15M, Microsoft / wkcn. Model card: https://huggingface.co/wkcn/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M (MIT).
+ONNX export source: https://huggingface.co/onnx-community/TinyCLIP-ViT-39M-16-Text-19M-YFCC15M-ONNX, revision 3db5c5bb7947742868eaa7aa12ea4649f9d4f082. Split encoder graphs; unsupported INT8 patch convolution expressed as centered float convolution with integer output. Weights otherwise unchanged.
+SigLIP 2 Base Patch16 224, Google. https://huggingface.co/google/siglip2-base-patch16-224 (Apache 2.0).
+Optional ONNX exports: https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX, revision dedd1e35000301332db9d8d769b3c0f9d5af72ad. Vision uint8, text int8, tokenizer. Original weights downloaded only when requested.
+ONNX Runtime 1.22.0 https://github.com/microsoft/onnxruntime (MIT).

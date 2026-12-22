@@ -8,3 +8,5 @@ local.properties
 *.aab
 app/src/main/assets/*.tflite
 app/src/main/assets/*.traineddata
+app/src/main/assets/ai/smart/*.onnx
+app/src/main/assets/ai/smart/tokenizer.json

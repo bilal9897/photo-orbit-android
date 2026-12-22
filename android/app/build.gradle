@@ -6,8 +6,8 @@ android {
   applicationId 'in.bilalsalmani.photoorbit'
   minSdk 26
   targetSdk 36
-  versionCode 3
-  versionName '1.2.0-beta'
+  versionCode 4
+  versionName '1.3.0-beta'
  }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
  packaging { jniLibs { useLegacyPackaging=false } }
@@ -15,4 +15,5 @@ android {
 dependencies {
  implementation 'com.google.ai.edge.litert:litert:1.4.1'
  implementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'
+ implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
 }
