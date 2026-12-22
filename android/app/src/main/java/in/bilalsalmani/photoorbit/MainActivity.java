@@ -21,14 +21,14 @@ import java.util.concurrent.*;
 import java.util.function.Predicate;
 
 public final class MainActivity extends Activity {
-    static final int BG=0xff111113,PANEL=0xff1b1d1e,BORDER=0xff303433,INK=0xfff2f4f0,MUTED=0xffa0a8a4,LIME=0xffd5fbaa,DARK=0xff141d16;
+    static final int BG=0xfff8f5ef,PANEL=0xfffffcf8,BORDER=0xffe8dfd4,INK=0xff27221d,MUTED=0xff776c62,LIME=0xffc85c3b,DARK=0xffffffff;
     static final int PERM=51,TRASH=52,VAULT_AUTH=53,EXPORT=54,IMPORT=55,RESTORE=56;
     final ExecutorService work=Executors.newSingleThreadExecutor(), thumbs=Executors.newFixedThreadPool(2);
     final android.util.LruCache<String,Bitmap> cache=new android.util.LruCache<String,Bitmap>(12*1024){protected int sizeOf(String k,Bitmap v){return v.getByteCount()/1024+1;}};
     final ArrayList<PhotoIndex.Item> items=new ArrayList<>();
-    private PhotoIndex index;Vault vault;LinearLayout root,body,nav;TextView title,sub,status,scanBtn,libraryStats;ProgressBar progress;OrbitView orbit;String screen="Orbit",filter="All",query="";boolean loading=false,scanning=false,paused=false,stop=false,vaultUnlocked=false;int processed=0,failures=0;
-    File restoreFile;
-    @Override public void onCreate(Bundle b){super.onCreate(b);index=new PhotoIndex(this);vault=new Vault(this);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);build();if(access())refresh();}
+    private PhotoIndex index;Vault vault;LinearLayout root,body,nav;TextView title,sub,status,scanBtn,libraryStats;ProgressBar progress;OrbitView orbit;String screen="Orbit",filter="All",query="";boolean loading=false,scanning=false,vaultUnlocked=false,orbitLoading=false;volatile boolean paused=false,stop=false;int processed=0,failures=0;
+    File restoreFile; TextView indexedStat, foldersStat, duplicateStat, storageStat; LinearLayout albumList;
+    @Override public void onCreate(Bundle b){super.onCreate(b);index=new PhotoIndex(this);vault=new Vault(this);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);build();if(access())refresh();}
     @Override protected void onStop(){super.onStop();paused=true;if(scanning)updateStatus();vaultUnlocked=false;}
     @Override protected void onDestroy(){stop=true;work.shutdownNow();thumbs.shutdownNow();super.onDestroy();}
     @Override public void onBackPressed(){if(!screen.equals("Orbit")){screen="Orbit";build();}else super.onBackPressed();}
@@ -44,11 +44,11 @@ public final class MainActivity extends Activity {
     void heading(LinearLayout l,String s){TextView t=txt(s,20,INK,true);l.addView(t);gap(l,10);}
     void build(){
         if(!screen.equals("Vault")||!vaultUnlocked)getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); root=col();root.setBackgroundColor(BG);root.setOnApplyWindowInsetsListener((v,in)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets bars=in.getInsets(android.view.WindowInsets.Type.systemBars());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);}else v.setPadding(0,in.getSystemWindowInsetTop(),0,in.getSystemWindowInsetBottom());return in;});setContentView(root);
-        LinearLayout top=row();pad(top,20,12,20,10);
-        LinearLayout brand=col();TextView word=txt("photo orbit",29,INK,true);word.setLetterSpacing(-.04f);brand.addView(word);TextView by=txt("BY BILAL SALMANI",10,MUTED,true);by.setLetterSpacing(.13f);brand.addView(by);top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));TextView privacy=button("◉  Local",false,()->showPrivacy());top.addView(privacy,new LinearLayout.LayoutParams(dp(87),dp(42)));root.addView(top);
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setClipToPadding(false);body=col();pad(body,18,8,18,22);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        nav=row();pad(nav,8,8,8,9);nav.setBackground(shape(0xff17191a,0,BORDER));
-        for(String s:new String[]{"Orbit","Library","Clean","Vault"}){TextView tab=txt((s.equals("Orbit")?"◉":s.equals("Library")?"▦":s.equals("Clean")?"◇":"▣")+"\n"+s,13,screen.equals(s)?LIME:MUTED,true);tab.setGravity(Gravity.CENTER);tab.setLineSpacing(dp(4),1);pad(tab,0,6,0,6);if(screen.equals(s))tab.setBackground(shape(0xff28332a,13,0));tab.setOnClickListener(v->{screen=s;filter="All";query="";build();});weighted(nav,tab,1);}
+        LinearLayout top=row();pad(top,17,10,17,8);
+        LinearLayout brand=col();TextView word=txt("Photo Orbit",22,INK,true);word.setTypeface(Typeface.create("serif",Typeface.BOLD));word.setLetterSpacing(-.035f);brand.addView(word);TextView by=txt("BY BILAL SALMANI",9,MUTED,true);by.setLetterSpacing(.13f);brand.addView(by);top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));TextView privacy=button("◉  Local",false,()->showPrivacy());top.addView(privacy,new LinearLayout.LayoutParams(dp(87),dp(42)));root.addView(top);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setClipToPadding(false);body=col();pad(body,12,5,12,20);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        nav=row();pad(nav,8,8,8,9);nav.setBackground(shape(0xfffffcf8,0,BORDER));
+        for(String s:new String[]{"Orbit","Library","Clean","Vault"}){TextView tab=txt((s.equals("Orbit")?"◉":s.equals("Library")?"▦":s.equals("Clean")?"◇":"▣")+"\n"+s,13,screen.equals(s)?LIME:MUTED,true);tab.setGravity(Gravity.CENTER);tab.setLineSpacing(dp(4),1);pad(tab,0,6,0,6);if(screen.equals(s))tab.setBackground(shape(0xfff6e6dc,13,0));tab.setOnClickListener(v->{screen=s;filter="All";query="";build();});weighted(nav,tab,1);}
         root.addView(nav);if(screen.equals("Orbit"))home();else if(screen.equals("Library"))library();else if(screen.equals("Clean"))clean();else showVault();
     }
     boolean access(){if(Build.VERSION.SDK_INT>=33)return checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES)==PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO)==PackageManager.PERMISSION_GRANTED||(Build.VERSION.SDK_INT>=34&&checkSelfPermission(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)==PackageManager.PERMISSION_GRANTED);return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)==PackageManager.PERMISSION_GRANTED;}
@@ -61,33 +61,61 @@ public final class MainActivity extends Activity {
     int count(Predicate<PhotoIndex.Item> pred){int n=0;for(PhotoIndex.Item p:items)if(pred.test(p))n++;return n;}
     long total(Predicate<PhotoIndex.Item> pred){long n=0;for(PhotoIndex.Item p:items)if(pred.test(p))n+=p.size;return n;}
     String size(long n){return android.text.format.Formatter.formatShortFileSize(this,n);}
+    void openAlbum(String cat){screen="Library";filter=cat;query="";page=0;build();}
     void home(){
-        title=txt("Your gallery,\nin orbit.",35,INK,true);title.setLetterSpacing(-.045f);body.addView(title);gap(body,7);body.addView(txt("Find the stories hidden in your camera roll.",14,MUTED,false));gap(body,18);
-        LinearLayout hero=col();pad(hero,8,10,8,13);hero.setBackground(shape(0xff161a19,25,BORDER));LinearLayout bar=row();pad(bar,10,4,10,0);TextView lab=txt("●  PHOTO SPHERE",11,LIME,true);lab.setLetterSpacing(.09f);bar.addView(lab,new LinearLayout.LayoutParams(0,-2,1));TextView mode=txt(items.isEmpty()?"DEMO":"3D VIEW",11,MUTED,true);bar.addView(mode);hero.addView(bar);
-        orbit=new OrbitView(this);orbit.tap=this::detail;hero.addView(orbit,new LinearLayout.LayoutParams(-1,dp(290)));TextView gesture=txt("Drag to rotate  ·  Pinch to zoom  ·  Tap a photo",11,MUTED,false);gesture.setGravity(Gravity.CENTER);hero.addView(gesture);body.addView(hero);loadOrbit();
-        gap(body,13);LinearLayout stats=row();stat(stats,"Photos",String.valueOf(count(p->!p.video())));stat(stats,"Videos",String.valueOf(count(p->p.video())));stat(stats,"Indexed",String.valueOf(count(p->p.indexed)));body.addView(stats);
-        gap(body,14);status=txt("",13,MUTED,false);body.addView(status);gap(body,6);progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setProgressTintList(ColorStateList.valueOf(LIME));progress.setProgressBackgroundTintList(ColorStateList.valueOf(BORDER));body.addView(progress,new LinearLayout.LayoutParams(-1,dp(7)));gap(body,12);
-        scanBtn=button("",true,()->{if(!access())permission();else if(scanning){paused=!paused;updateStatus();}else if(items.isEmpty())refresh();else scan();});body.addView(scanBtn);gap(body,8);body.addView(button("Refresh gallery",false,()->{if(!access())permission();else refresh();}));gap(body,20);
-        heading(body,"Smart albums");for(String cat:PhotoIndex.CATEGORIES){int n=count(p->p.category.equals(cat));if(n==0)continue;album(body,cat,n,()->{screen="Library";filter=cat;query="";build();});}if(items.isEmpty())body.addView(txt("Grant gallery access to see your own photos in the sphere.",13,MUTED,false));updateStatus();
+        title=txt("Sorting your gallery",31,INK,false);title.setTypeface(Typeface.create("serif",Typeface.NORMAL));title.setLetterSpacing(-.045f);
+        SpannableString marked=new SpannableString("Sorting your gallery");marked.setSpan(new android.text.style.BackgroundColorSpan(0xfff5df9d),13,20,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);marked.setSpan(new android.text.style.StyleSpan(Typeface.ITALIC),13,20,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);title.setText(marked);body.addView(title);gap(body,3);
+        body.addView(txt(items.isEmpty()?"Organize your photos and videos privately.":items.size()+" media files  ·  AI runs on this device",13,MUTED,false));gap(body,12);
+        LinearLayout numbers=row();indexedStat=miniStat(numbers,"Indexed","0",0xff8694bb);foldersStat=miniStat(numbers,"Folders","0",0xff8eab92);duplicateStat=miniStat(numbers,"Duplicates","0",0xffd68f82);storageStat=miniStat(numbers,"Save","0 MB",0xffd5b27c);body.addView(numbers);gap(body,8);
+        status=txt("",12,MUTED,false);body.addView(status);gap(body,6);
+        progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setProgressTintList(ColorStateList.valueOf(LIME));progress.setProgressBackgroundTintList(ColorStateList.valueOf(BORDER));body.addView(progress,new LinearLayout.LayoutParams(-1,dp(4)));gap(body,9);
+        LinearLayout controls=row();scanBtn=button("",true,()->{if(!access())permission();else if(scanning){paused=!paused;updateStatus();}else if(orbitLoading)return;else if(items.isEmpty())refresh();else scan();});
+        controls.addView(scanBtn,new LinearLayout.LayoutParams(0,dp(44),1));TextView refreshBtn=button("↻  Refresh",false,()->{if(!access())permission();else refresh();});LinearLayout.LayoutParams rlp=new LinearLayout.LayoutParams(-2,dp(44));rlp.leftMargin=dp(7);controls.addView(refreshBtn,rlp);body.addView(controls);gap(body,10);
+        LinearLayout hero=col();pad(hero,4,8,4,8);hero.setBackground(shape(PANEL,17,BORDER));LinearLayout bar=row();pad(bar,8,2,8,3);TextView lab=txt("Photo globe",15,INK,true);bar.addView(lab,new LinearLayout.LayoutParams(0,-2,1));TextView mode=txt("●  ON-DEVICE",10,0xff8a9076,true);bar.addView(mode);hero.addView(bar);
+        orbit=new OrbitView(this);orbit.tap=this::detail;orbit.albumTap=this::openAlbum;
+        int stageHeight=getResources().getConfiguration().screenWidthDp>620?350:356;
+        hero.addView(orbit,new LinearLayout.LayoutParams(-1,dp(stageHeight)));
+        TextView gesture=txt("Drag to rotate  ·  Pinch to zoom  ·  Tap a folder",11,MUTED,false);gesture.setGravity(Gravity.CENTER);hero.addView(gesture);body.addView(hero);
+        gap(body,16);heading(body,"Smart albums");albumList=col();body.addView(albumList);renderAlbums();
+        orbitLoading=false;loadOrbit();updateStatus();
+    }
+    void renderAlbums(){if(albumList==null)return;albumList.removeAllViews();for(String cat:PhotoIndex.CATEGORIES){int n=count(p->p.indexed&&p.category.equals(cat));if(n>0)album(albumList,cat,n,()->openAlbum(cat));}if(count(p->p.indexed)==0)albumList.addView(txt("Your albums will appear as AI identifies what is in each photo.",13,MUTED,false));}
+    TextView miniStat(LinearLayout group,String label,String value,int dot){
+        LinearLayout b=col();pad(b,6,7,4,6);LinearLayout line=row();View marker=new View(this);marker.setBackground(shape(dot,6,0));line.addView(marker,new LinearLayout.LayoutParams(dp(5),dp(5)));TextView lab=txt(" "+label,10,MUTED,true);lab.setSingleLine(true);line.addView(lab);b.addView(line);
+        TextView val=txt(value,20,INK,true);val.setSingleLine(true);val.setTypeface(Typeface.create("serif",Typeface.NORMAL));if(Build.VERSION.SDK_INT>=26)val.setAutoSizeTextTypeUniformWithConfiguration(12,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);b.addView(val,new LinearLayout.LayoutParams(-1,dp(29)));weighted(group,b,1);return val;
     }
     void stat(LinearLayout r,String label,String value){LinearLayout box=col();pad(box,12,12,12,12);box.setBackground(shape(PANEL,16,BORDER));box.addView(txt(value,22,INK,true));box.addView(txt(label,11,MUTED,false));weighted(r,box,1);}
     void album(LinearLayout l,String name,int n,Runnable action){LinearLayout r=row();pad(r,14,14,14,14);r.setBackground(shape(PANEL,14,BORDER));r.addView(txt(name,15,INK,true),new LinearLayout.LayoutParams(0,-2,1));r.addView(txt(n+"  ›",13,LIME,false));r.setOnClickListener(v->action.run());l.addView(r);gap(l,6);}
+    Bitmap smallBitmap(PhotoIndex.Item p){try{return index.thumb(p,100);}catch(Exception e){return null;}}
     void loadOrbit(){
-        if(items.isEmpty())return;final OrbitView target=orbit;ArrayList<PhotoIndex.Item> selected=new ArrayList<>();
-        // Interleave categories to visually represent analyzed clusters.
-        Map<String,ArrayDeque<PhotoIndex.Item>> groups=new LinkedHashMap<>();for(PhotoIndex.Item p:items)groups.computeIfAbsent(p.category,k->new ArrayDeque<>()).add(p);
-        while(selected.size()<48){int before=selected.size();for(ArrayDeque<PhotoIndex.Item> g:groups.values()){if(!g.isEmpty()&&selected.size()<48)selected.add(g.remove());}if(before==selected.size())break;}
-        thumbs.submit(()->{ArrayList<Bitmap> b=new ArrayList<>();for(PhotoIndex.Item p:selected)b.add(bitmap(p));runOnUiThread(()->{if(target==orbit&&target.isAttachedToWindow())target.setPhotos(selected,b);});});
+        if(items.isEmpty())return;final OrbitView target=orbit;orbitLoading=true;
+        final ArrayList<PhotoIndex.Item> selected=new ArrayList<>();final int ncat=PhotoIndex.CATEGORIES.length;final int[] counts=new int[ncat];final Set<String> known=new HashSet<>();
+        final List<List<PhotoIndex.Item>> representatives=new ArrayList<>();for(int i=0;i<ncat;i++)representatives.add(new ArrayList<>());
+        for(PhotoIndex.Item item:items){if(item.indexed){known.add(item.uri.toString());int k=target.category(item.category);counts[k]++;if(representatives.get(k).size()<3)representatives.get(k).add(item);}else if(selected.size()<OrbitView.MAX_TILES)selected.add(item);}
+        boolean allIndexed=known.size()==items.size();if(allIndexed){for(PhotoIndex.Item item:items){if(selected.size()>=OrbitView.MAX_TILES)break;selected.add(item);}}
+        thumbs.submit(()->{ArrayList<Bitmap> b=new ArrayList<>();for(PhotoIndex.Item item:selected)b.add(smallBitmap(item));List<List<Bitmap>> previews=new ArrayList<>();for(List<PhotoIndex.Item> group:representatives){List<Bitmap> images=new ArrayList<>();for(PhotoIndex.Item item:group){Bitmap image=smallBitmap(item);if(image!=null)images.add(image);}previews.add(images);}
+            runOnUiThread(()->{if(target==orbit&&target.isAttachedToWindow()){target.setData(selected,b,counts,previews,known,allIndexed);if(scanning)target.begin(false);orbitLoading=false;updateStatus();}});
+        });
     }
     Bitmap bitmap(PhotoIndex.Item p){String key=p.uri+":"+p.modified;Bitmap b=cache.get(key);if(b!=null)return b;try{b=index.thumb(p,220);cache.put(key,b);return b;}catch(Exception e){return null;}}
-    void updateStatus(){if(!screen.equals("Orbit")||status==null)return;int n=count(p->p.indexed);if(loading)status.setText("Reading your gallery…");else if(scanning)status.setText((paused?"Paused":"Analyzing locally")+"  ·  "+processed+"/"+items.size()+"  ·  "+failures+" skipped");else status.setText(n+" of "+items.size()+" files indexed"+(failures>0?" · "+failures+" skipped":"")+"  ·  On-device AI");progress.setMax(Math.max(1,items.size()));progress.setProgress(scanning?processed:n);scanBtn.setText(!access()?"Allow photo access":loading?"Loading…":scanning?(paused?"Resume AI scan":"Pause AI scan"):items.isEmpty()?"Read gallery":n==items.size()?"Rescan gallery":"Start AI sorting");}
+    void updateStatus(){
+        if(!screen.equals("Orbit")||status==null)return;int n=0,dupes=0;long bytes=0;Set<String> folders=new HashSet<>();
+        for(PhotoIndex.Item item:items){if(item.indexed){n++;folders.add(item.category);}if(item.duplicate){dupes++;bytes+=item.size;}}
+        if(indexedStat!=null){indexedStat.setText(String.valueOf(n));foldersStat.setText(String.valueOf(folders.size()));duplicateStat.setText(String.valueOf(dupes));storageStat.setText(size(bytes));}
+        if(loading)status.setText("Reading your gallery…");else if(scanning)status.setText((paused?"Paused":"AI sorting") +"  ·  "+processed+"/"+items.size()+"  ·  "+failures+" skipped");else if(orbitLoading)status.setText("Preparing your photo globe…");else status.setText(n+" of "+items.size()+" files indexed"+(failures>0?"  ·  "+failures+" skipped":""));
+        progress.setMax(Math.max(1,items.size()));progress.setProgress(scanning?processed:n);scanBtn.setText(!access()?"Allow photo access":loading||orbitLoading&&!scanning?"Loading…":scanning?(paused?"Resume sorting":"Pause sorting"):items.isEmpty()?"Read gallery":n==items.size()?"Rescan with AI":"✦  Sort with AI");scanBtn.setEnabled(!loading&&(!orbitLoading||scanning));
+    }
     void scan(){
-        if(scanning||loading)return;scanning=true;paused=false;stop=false;processed=0;failures=0;ArrayList<PhotoIndex.Item> list=new ArrayList<>(items);boolean rescan=count(p->p.indexed)==items.size();updateStatus();
-        work.submit(()->{try(PhotoIndex.Engine ai=index.new Engine()){int i=0,errors=0;for(PhotoIndex.Item p:list){if(stop||Thread.currentThread().isInterrupted())break;while(paused&&!stop){Thread.sleep(250);}if(stop)break;
-                    try{if(rescan||!p.indexed)ai.analyze(p);}catch(Exception ex){errors++;android.util.Log.w("PhotoOrbit","Media could not be indexed",ex);}
-                    final int done=++i,err=errors;runOnUiThread(()->{processed=done;failures=err;updateStatus();if(screen.equals("Orbit")){if(orbit!=null&&p.indexed)orbit.onSorted(p.category,cache.get(p.uri+":"+p.modified));if(done%12==0)loadOrbit();}});
-                }PhotoIndex.groupDuplicates(list);
-            }catch(Exception e){runOnUiThread(()->{toast("AI scan interrupted");});}finally{runOnUiThread(()->{scanning=false;if(!isFinishing())build();});}});
+        if(scanning||loading||orbitLoading)return;scanning=true;paused=false;stop=false;processed=0;failures=0;
+        boolean rescan=count(p->p.indexed)==items.size();ArrayList<PhotoIndex.Item> pending=new ArrayList<>();for(PhotoIndex.Item item:items)if(rescan||!item.indexed)pending.add(item);int already=items.size()-pending.size();processed=already;
+        if(orbit!=null)orbit.begin(rescan);updateStatus();
+        work.submit(()->{try(PhotoIndex.Engine ai=index.new Engine()){int errors=0;for(int i=0;i<pending.size();i++){PhotoIndex.Item item=pending.get(i);if(stop||Thread.currentThread().isInterrupted())break;while(paused&&!stop)Thread.sleep(250);if(stop)break;
+                    boolean success=false;try{ai.analyze(item);success=item.indexed;}catch(Exception ex){errors++;android.util.Log.w("PhotoOrbit","Media could not be indexed",ex);}
+                    final boolean ok=success;final Bitmap image=success?smallBitmap(item):null;
+                    int upcoming=i+OrbitView.MAX_TILES;final PhotoIndex.Item next=upcoming<pending.size()?pending.get(upcoming):null;final Bitmap nextImage=next==null?null:smallBitmap(next);
+                    final int done=already+i+1,err=errors;runOnUiThread(()->{processed=done;failures=err;updateStatus();if(screen.equals("Orbit")&&orbit!=null){if(ok)orbit.onSorted(item,image);if(next!=null)orbit.enqueue(next,nextImage);}});
+                }PhotoIndex.groupDuplicates(new ArrayList<>(items));
+            }catch(Exception e){runOnUiThread(()->toast("AI scan interrupted"));}finally{runOnUiThread(()->{scanning=false;if(!isFinishing()&&screen.equals("Orbit")){if(orbit!=null)orbit.finish();updateStatus();renderAlbums();}else if(!isFinishing())build();});}});
     }
     void searchBar(LinearLayout parent,Runnable changed){EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(INK);e.setHintTextColor(MUTED);e.setTextSize(15);e.setHint("Search AI labels, text or filenames");e.setBackground(shape(PANEL,15,BORDER));pad(e,14,12,14,12);e.setText(query);parent.addView(e,new LinearLayout.LayoutParams(-1,dp(52)));e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int c){query=s.toString();changed.run();}public void afterTextChanged(Editable s){}});}
     boolean matches(PhotoIndex.Item p,String q){if(q.trim().isEmpty())return true;String hay=(p.name+" "+p.category+" "+p.tags+" "+p.ocr+" "+p.custom+" "+p.folder).toLowerCase(Locale.ROOT);for(String word:q.toLowerCase(Locale.ROOT).split("\\s+")){if(word.length()<3||Arrays.asList("the","with","where","photos","photo","of","and","show","me","are","from").contains(word))continue;if(!hay.contains(word))return false;}return true;}
@@ -102,7 +130,7 @@ public final class MainActivity extends Activity {
     void grid(LinearLayout parent,List<PhotoIndex.Item> all,int page,Runnable next,Runnable prev){
         if(all.isEmpty()){parent.addView(txt(access()?"No matching media. Run AI sorting to generate labels.":"Allow gallery access from the Orbit tab.",15,MUTED,false));return;}
         int start=Math.max(0,Math.min(page*60,((all.size()-1)/60)*60)),end=Math.min(all.size(),start+60);
-        for(int i=start;i<end;i+=3){LinearLayout r=row();r.setGravity(Gravity.TOP);for(int j=i;j<i+3;j++){if(j>=end){weighted(r,new View(this),1);continue;}PhotoIndex.Item p=all.get(j);LinearLayout cell=col();ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setBackground(shape(0xff26322d,12,0));image.setClipToOutline(true);cell.addView(image,new LinearLayout.LayoutParams(-1,dp(108)));image.setContentDescription(p.name);loadImage(image,p);
+        for(int i=start;i<end;i+=3){LinearLayout r=row();r.setGravity(Gravity.TOP);for(int j=i;j<i+3;j++){if(j>=end){weighted(r,new View(this),1);continue;}PhotoIndex.Item p=all.get(j);LinearLayout cell=col();ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);image.setBackground(shape(0xffe8dfd4,12,0));image.setClipToOutline(true);cell.addView(image,new LinearLayout.LayoutParams(-1,dp(108)));image.setContentDescription(p.name);loadImage(image,p);
                 TextView label=txt(p.video()?"▶ "+p.name:p.name,10,MUTED,false);label.setSingleLine(true);label.setEllipsize(android.text.TextUtils.TruncateAt.END);cell.addView(label);cell.setOnClickListener(v->detail(p));weighted(r,cell,1);}parent.addView(r);gap(parent,9);}
         if(all.size()>60){LinearLayout r=row();if(start>0)weighted(r,button("Previous",false,prev),1);if(end<all.size())weighted(r,button("More",false,next),1);parent.addView(r);}
     }
