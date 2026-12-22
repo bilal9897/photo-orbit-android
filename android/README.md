@@ -1,9 +1,9 @@
-# Photo Orbit — Android beta 1.1
+# Photo Orbit — Android beta 1.2
 Native Android organizer created for Bilal Salmani. It is inspired by the MIT-licensed project from Ashish Sukralia and Divy Kairoth. This is a native implementation, not the original Claude-dependent desktop runtime.
 
 ## Features in this beta
 - Gallery/video indexing using MediaStore, with Android 14+ selected-media support.
-- Warm cream dashboard, real-photo 3D mosaic with up to 168 thumbnails, drag rotation, pinch zoom, 10 live smart-folder destinations and individual photos flying to matching category cards during scans.
+- Neutral brushed steel and translucent gradient glass dashboard, geometrically projected 3D photo sphere with up to 168 tiles, drag rotation, pinch zoom, 10 live smart-folder destinations and individual photos flying to matching category cards during scans.
 - Bundled uint8 MobileNet v1 image classification, LiteRT CPU inference (2 threads), English OCR via Tesseract4Android, Android face detection. Face detection does **not** recognize identities or automatically group the same person.
 - AI-tag, filename and recognized-text search, smart albums and custom album assignments.
 - SHA-256 duplicates, dHash/mean-color/ratio similar-image suggestions, blur estimates and candidate keepers. Review-only until Android confirms trash actions; no automatic deletion.
@@ -13,7 +13,7 @@ Native Android organizer created for Bilal Salmani. It is inspired by the MIT-li
 ## Build
 Install JDK 17, Android SDK platform 36, and Gradle 8.10.2 (or open this directory in Android Studio). If you cloned the GitHub source, run `bash fetch-models.sh` first; the source ZIP already includes the model files. Then run `gradle :app:assembleDebug` or select Build APK. For Play, use a separately managed upload key and make a signed release AAB; never use the debug key.
 
-The delivered APK was compiled using Android SDK build tools 36 / JDK 17 / D8 / AAPT2, aligned and verified with apksigner. Version 1.1 is a signed test APK only. No emulator or physical Android device was available; test installation, permissions, model performance, OCR, vault restore, and Android trash before release. Source was compiled with Java 17.
+The delivered APK was compiled using Android SDK build tools 36 / JDK 17 / D8 / AAPT2, aligned and verified with apksigner. Version 1.2 is a signed test APK only. No emulator or physical Android device was available; test installation, permissions, model performance, OCR, vault restore, and Android trash before release. Source was compiled with Java 17.
 
 ## Known limitations
 - Search matches model labels and OCR text; it is not CLIP-style free-form semantic search.
